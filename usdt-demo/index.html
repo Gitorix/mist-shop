@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIST MINER</title>
+<meta name="description" content="">
+<!-- デモとして共有している間は検索に出さない（本番で公開するときはこの1行を消す） -->
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!--
+  このHTMLは「枠」だけです。文言・フレーバー・画像・購入リンクは
+  config/site.config.js を書き換えると反映されます。
+-->
+
+<header class="site-header" id="siteHeader">
+  <a class="brand" href="#top" id="brandLink"></a>
+  <nav class="site-nav">
+    <a href="#lineup">FLAVORS</a>
+    <a href="#botanicals">BOTANICALS</a>
+    <a href="#concept">CONCEPT</a>
+    <a class="nav-buy" href="#purchase">購入する</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ヒーロー：素材が降ってきて、弾んで粒子になり、集まって電子シーシャになる -->
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <p class="hero-series" id="heroSeries"></p>
+      <h1 class="hero-tagline" id="heroTagline"></h1>
+      <p class="hero-lead" id="heroLead"></p>
+
+      <div class="hero-panel" id="heroPanel" aria-live="polite">
+        <p class="hero-eyebrow" id="heroEyebrow"></p>
+        <p class="hero-flavor-name" id="heroFlavorName"></p>
+        <p class="hero-flavor-en" id="heroFlavorEn"></p>
+        <ul class="recipe" id="heroRecipe"></ul>
+        <div class="hero-actions">
+          <a class="btn btn-primary" id="heroCta" href="#purchase"></a>
+          <button class="btn btn-ghost" id="heroReplay" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-stage" id="heroStage" aria-hidden="true">
+      <div class="stage-glow"></div>
+      <div class="stage-floor"></div>
+      <div class="stage-ring" id="stageRing"></div>
+      <img class="stage-product" id="stageProduct" alt="">
+      <canvas class="stage-fx" id="stageFx"></canvas>
+    </div>
+
+    <div class="hero-dots" id="heroDots" role="tablist" aria-label="フレーバーを選ぶ"></div>
+    <p class="scroll-hint" id="scrollHint"></p>
+  </section>
+
+  <!-- フレーバー一覧 -->
+  <section class="section lineup" id="lineup">
+    <div class="section-head">
+      <p class="section-en">FLAVORS</p>
+      <h2 class="section-title" id="lineupTitle"></h2>
+      <p class="section-lead" id="lineupLead"></p>
+    </div>
+    <!-- 楕円のルーレット：選んだフレーバーがてっぺんに回ってくる -->
+    <div class="roulette" id="roulette">
+      <div class="roulette-wheel" id="rouletteWheel" role="group" aria-label="フレーバーを選ぶ">
+        <div class="roulette-orbit" id="rouletteOrbit"></div>
+      </div>
+      <div class="roulette-center" id="rouletteCenter" aria-live="polite">
+        <span class="badge" id="rouletteBadge" hidden>NEW</span>
+        <h3 class="roulette-name"><span id="rouletteName"></span><span class="roulette-current" id="rouletteCurrent"></span></h3>
+        <p class="roulette-en" id="rouletteEn"></p>
+        <p class="roulette-desc" id="rouletteDesc"></p>
+        <ul class="recipe" id="rouletteRecipe"></ul>
+        <p class="roulette-price" id="roulettePrice"></p>
+        <!-- 支払い方法ごとの購入ボタン（円決済・USDT決済）。USDT決済の設定があるときに出ます -->
+        <div class="roulette-pay" id="roulettePay" role="group" aria-label="お支払い方法を選んで購入" hidden>
+          <a class="pay-chip is-yen" id="rouletteYen"><span class="pay-chip-mark" aria-hidden="true">¥</span><span class="pay-chip-text"></span></a>
+          <a class="pay-chip is-usdt" id="rouletteUsdt"><span class="pay-chip-mark" aria-hidden="true">₮</span><span class="pay-chip-text"></span></a>
+        </div>
+        <div class="roulette-actions">
+          <button class="roulette-arrow" id="roulettePrev" type="button" aria-label="前のフレーバー">‹</button>
+          <button class="btn btn-primary btn-small" id="rouletteBuy" type="button"></button>
+          <button class="btn btn-ghost btn-small" id="rouletteSee" type="button"></button>
+          <button class="roulette-arrow" id="rouletteNext" type="button" aria-label="次のフレーバー">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 素材紹介 -->
+  <section class="section botanicals" id="botanicals">
+    <div class="section-head">
+      <p class="section-en">BOTANICALS</p>
+      <h2 class="section-title" id="botanicalsTitle"></h2>
+      <p class="section-lead" id="botanicalsLead"></p>
+    </div>
+    <div class="botanical-groups" id="botanicalGroups"></div>
+  </section>
+
+  <!-- コンセプト -->
+  <section class="section concept" id="concept">
+    <div class="section-head">
+      <p class="section-en">CONCEPT</p>
+      <h2 class="section-title" id="conceptTitle"></h2>
+    </div>
+    <p class="concept-body" id="conceptBody"></p>
+    <ul class="concept-points" id="conceptPoints"></ul>
+    <p class="footnote" id="conceptFootnote"></p>
+  </section>
+
+  <!-- 購入 -->
+  <section class="section purchase" id="purchase">
+    <div class="section-head">
+      <p class="section-en">ORDER</p>
+      <h2 class="section-title" id="purchaseTitle"></h2>
+      <p class="section-lead" id="purchaseLead"></p>
+    </div>
+    <div class="purchase-box">
+      <div class="purchase-visual">
+        <img class="purchase-product" id="purchaseImage" alt="">
+        <div class="purchase-ings" id="purchaseIngs"></div>
+      </div>
+      <div class="purchase-detail">
+        <div class="swatches" id="purchaseSwatches" role="radiogroup" aria-label="フレーバー"></div>
+        <p class="purchase-name" id="purchaseName"></p>
+        <p class="purchase-en" id="purchaseEn"></p>
+        <p class="purchase-desc" id="purchaseDesc"></p>
+        <ul class="recipe" id="purchaseRecipe"></ul>
+        <p class="purchase-price" id="purchasePrice"></p>
+        <label class="qty" id="qtyWrap" hidden>数量
+          <select id="qtySelect"></select>
+        </label>
+        <a class="btn btn-primary btn-buy" id="buyButton" href="#"></a>
+        <!-- 支払い方法のバナー（円決済・USDT決済）。USDT決済の設定があるときは、上のボタンの代わりにこちらを出します -->
+        <div class="pay-select" id="paySelect" hidden>
+          <p class="pay-select-title" id="paySelectTitle"></p>
+          <div class="pay-banners" role="group" aria-labelledby="paySelectTitle">
+            <a class="pay-banner is-yen" id="buyYen">
+              <span class="pay-mark" aria-hidden="true">¥</span>
+              <span class="pay-text"><span class="pay-kind"></span><span class="pay-sub"></span></span>
+              <span class="pay-go" aria-hidden="true">↗</span>
+            </a>
+            <a class="pay-banner is-usdt" id="buyUsdt">
+              <span class="pay-mark" aria-hidden="true">₮</span>
+              <span class="pay-text"><span class="pay-kind"></span><span class="pay-sub"></span></span>
+              <span class="pay-go" aria-hidden="true">›</span>
+            </a>
+          </div>
+        </div>
+        <ul class="purchase-notes" id="purchaseNotes"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <ul class="footer-links" id="footerLinks"></ul>
+  <p class="copyright" id="copyright"></p>
+</footer>
+
+<!-- 年齢確認 -->
+<div class="age-gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageMessage">
+  <div class="age-box">
+    <p class="age-brand" id="ageBrand"></p>
+    <p class="age-message" id="ageMessage"></p>
+    <div class="age-actions">
+      <button class="btn btn-primary" id="ageYes" type="button"></button>
+      <button class="btn btn-ghost" id="ageNo" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 用語の説明（文中の「DePIN」などを押すと開く。文言は config/site.config.js の glossary） -->
+<dialog class="term-dialog" id="termDialog" aria-labelledby="termTitle">
+  <div class="term-box">
+    <button class="term-x" id="termX" type="button" aria-label="閉じる">×</button>
+    <p class="term-eyebrow">ことばの説明</p>
+    <h2 class="term-title" id="termTitle"></h2>
+    <p class="term-lead" id="termLead"></p>
+    <!-- たとえの絵：上の段（身近なもの）と下の段（DePIN）を、アイコンと短い言葉で見比べる。文言は glossary の picture -->
+    <div class="term-pic" id="termPic" hidden></div>
+    <ol class="term-steps" id="termSteps"></ol>
+    <p class="term-body" id="termBody"></p>
+    <p class="term-note" id="termNote"></p>
+    <button class="btn btn-primary btn-small term-close" id="termClose" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<script src="config/site.config.js"></script>
+<script src="config/payment.config.js"></script>
+<script src="assets/js/hero-animation.js"></script>
+<script src="assets/js/roulette.js"></script>
+<script src="assets/js/main.js"></script>
+<!-- 日本語を文節の切れ目で改行させる（「7｜つの香り」のような改行を防ぐ）。いちばん最後に読み込みます -->
+<script src="assets/js/phrase.js"></script>
+</body>
+</html>

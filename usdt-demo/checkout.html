@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USDTでお支払い | MIST MINER</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/checkout.css">
+</head>
+<body class="checkout-page">
+
+<!--
+  支払いページ（枠だけ）。商品サイトの「購入へ」「USDTで購入する」から ?item=フレーバー&qty=数量 で開きます。
+  1. ウォレットを接続 → 2. お届け先 → 3. お支払い（ウォレットで承認）→ 完了
+  文言・価格・ネットワークは config/payment.config.js、商品は config/site.config.js で変更します。
+-->
+
+<header class="site-header is-scrolled">
+  <a class="brand" href="index.html" id="brandLink"></a>
+  <a class="back-link" href="index.html#lineup">‹ 商品ページへ戻る</a>
+</header>
+
+<p class="demo-banner" id="demoBanner" hidden><span id="demoBannerText"></span> <a href="admin.html">管理画面（デモ）</a></p>
+
+<main class="co">
+  <h1 class="co-title" id="pageTitle"></h1>
+
+  <div class="co-grid">
+    <!-- ご注文内容 -->
+    <aside class="co-summary" aria-label="ご注文内容">
+      <details class="sum-box" id="sumDetails" open>
+        <summary class="sum-head">
+          <span>ご注文内容</span>
+          <span class="sum-total-mini" id="sumTotalMini"></span>
+        </summary>
+        <ul class="sum-items" id="sumItems"></ul>
+        <dl class="sum-rows">
+          <div><dt>小計</dt><dd id="sumSubtotal"></dd></div>
+          <div><dt>送料</dt><dd id="sumShipping"></dd></div>
+          <div class="sum-total"><dt>お支払い</dt><dd id="sumTotal"></dd></div>
+        </dl>
+        <p class="sum-net" id="sumNet"></p>
+      </details>
+      <ul class="co-notes" id="coNotes"></ul>
+    </aside>
+
+    <div class="co-steps">
+      <!-- 1. ウォレット -->
+      <section class="step" id="step1" data-state="active">
+        <h2 class="step-head"><span class="step-no">1</span>ウォレットを接続<button class="step-edit" type="button" data-goto="1">変更</button></h2>
+        <p class="step-done-text" id="step1Done"></p>
+        <div class="step-body">
+          <div id="walletPick">
+            <p class="step-lead">支払いに使うウォレットを選んでください。接続したウォレットは、ご注文と結びつけて記録されます。</p>
+            <p class="wl-searching" id="walletSearching">ウォレットを探しています…</p>
+            <div class="wallets" id="walletList"></div>
+            <div class="nowallet" id="noWallet" hidden>
+              <p id="noWalletText"></p>
+              <div class="wallets" id="appLinks"></div>
+            </div>
+            <button class="btn btn-demo btn-wide" id="demoWalletBtn" type="button" hidden>デモ用ウォレットで試す</button>
+          </div>
+
+          <div id="walletOn" hidden>
+            <div class="wallet-card">
+              <span class="wicon-slot" id="wIcon"></span>
+              <div class="wmeta">
+                <b id="wName"></b>
+                <span class="waddr" id="wAddr"></span>
+                <span class="net-chip" id="wNet"></span>
+              </div>
+            </div>
+            <dl class="bal">
+              <div><dt>USDT 残高</dt><dd id="wUsdt">—</dd></div>
+              <div><dt>BNB（ガス代）</dt><dd id="wBnb">—</dd></div>
+            </dl>
+            <p class="notice" id="wWarn" hidden></p>
+            <button class="btn btn-ghost btn-wide" id="switchNet" type="button" hidden></button>
+            <button class="btn btn-primary btn-wide" id="toShip" type="button">このウォレットで進む</button>
+            <p class="center-link"><button class="link-btn" id="changeWallet" type="button">別のウォレットを選ぶ</button></p>
+          </div>
+
+          <p class="form-error" id="err1" hidden></p>
+        </div>
+      </section>
+
+      <!-- 2. お届け先 -->
+      <section class="step" id="step2" data-state="todo">
+        <h2 class="step-head"><span class="step-no">2</span>お届け先<button class="step-edit" type="button" data-goto="2">変更</button></h2>
+        <p class="step-done-text" id="step2Done"></p>
+        <form class="step-body form" id="shipForm" novalidate>
+          <!-- お届け先メモ：前に使ったお届け先を選ぶだけで進める。このブラウザの中だけに保存（ショップには送らない） -->
+          <div class="book" id="book" hidden>
+            <p class="book-head"><span class="book-title">お届け先メモ</span><span class="book-count" id="bookCount"></span></p>
+            <div class="book-list" id="bookList" role="radiogroup" aria-label="お届け先メモ"></div>
+            <p class="book-hint">メモはこのブラウザの中だけに保存され、ショップには送られません。</p>
+          </div>
+          <div id="shipFields"></div>
+          <label class="book-save" id="bookSaveRow" hidden>
+            <input type="checkbox" id="bookSave" checked>
+            <span><span id="bookSaveText"></span><small id="bookSaveNote"></small></span>
+          </label>
+          <p class="form-error" id="err2" hidden></p>
+          <button class="btn btn-primary btn-wide" type="submit" id="toPay">支払いの確認へ</button>
+          <p class="center-link" id="bookOnlyRow" hidden><button class="link-btn" type="button" id="bookOnly">メモに保存だけする（注文は進めません）</button></p>
+        </form>
+      </section>
+
+      <!-- 3. お支払い -->
+      <section class="step" id="step3" data-state="todo">
+        <h2 class="step-head"><span class="step-no">3</span>お支払い</h2>
+        <div class="step-body">
+          <p class="step-lead">内容を確かめて、支払うボタンを押してください。ウォレットに確認の画面が出ます。</p>
+          <dl class="review" id="review"></dl>
+          <ul class="warn" id="payNotes"></ul>
+          <p class="pay-status" id="payStatus" hidden><span class="dot" aria-hidden="true"></span><span id="payStatusText"></span></p>
+          <p class="form-error" id="err3" hidden></p>
+          <button class="btn btn-primary btn-wide" id="payBtn" type="button"></button>
+        </div>
+      </section>
+
+      <!-- 完了 -->
+      <section class="done" id="done" hidden>
+        <div class="done-mark" id="doneMark" aria-hidden="true">✓</div>
+        <h2 class="done-title" id="doneTitle"></h2>
+        <p class="done-body" id="doneBody"></p>
+        <dl class="done-rows" id="doneRows"></dl>
+        <div class="done-actions">
+          <a class="btn btn-primary" href="admin.html" id="toAdmin" hidden>管理画面（デモ）でこの注文を見る</a>
+          <a class="btn btn-ghost" href="index.html">トップへ戻る</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <ul class="footer-links" id="footerLinks"></ul>
+  <p class="copyright" id="copyright"></p>
+</footer>
+
+<!-- 年齢確認 -->
+<div class="age-gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageMessage">
+  <div class="age-box">
+    <p class="age-brand" id="ageBrand"></p>
+    <p class="age-message" id="ageMessage"></p>
+    <div class="age-actions">
+      <button class="btn btn-primary" id="ageYes" type="button"></button>
+      <button class="btn btn-ghost" id="ageNo" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button class="toast-btn" id="toastBtn" type="button" hidden></button></div>
+
+<script src="config/site.config.js"></script>
+<script src="config/payment.config.js"></script>
+<script src="assets/js/wallet.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/checkout.js"></script>
+<!-- 日本語を文節の切れ目で改行させる（「7｜つの香り」のような改行を防ぐ）。いちばん最後に読み込みます -->
+<script src="assets/js/phrase.js"></script>
+</body>
+</html>

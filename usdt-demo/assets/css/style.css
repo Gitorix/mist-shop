@@ -1,0 +1,648 @@
+/* ==========================================================================
+   MIST 購入サイト スタイル
+   色やフォントを変えたいときは、すぐ下の :root の値を書き換えてください。
+   ========================================================================== */
+:root {
+  --bg: #f8f2e4;         /* 生成りの背景 */
+  --bg-soft: #fffaf0;
+  --ink: #141c3a;        /* 紺の文字 */
+  --ink-soft: #55597a;
+  --gold: #b08a3e;       /* 金のアクセント */
+  --gold-soft: #e3cf9f;
+  --gold-ink: #85652a;   /* 金の文字（小さな文字でも読める濃さ） */
+  --pay-yen: #141c3a;    /* 円決済のバナーの色（紺） */
+  --pay-usdt: #17775a;   /* USDT決済のバナーの色（緑） */
+  --line: rgba(20, 28, 58, 0.14);
+  --flavor: #b08a3e;     /* 選択中フレーバーの色（JSが上書き） */
+  --serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --sans: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --latin: "Outfit", "Helvetica Neue", Arial, sans-serif;
+  --header-h: 64px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--header-h); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body.is-locked { overflow: hidden; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+ul { list-style: none; margin: 0; padding: 0; }
+p, h1, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }
+/* 日本語の改行：assets/js/phrase.js が文節の切れ目に目に見えない印を入れ、その文の入った要素に .ph をつけます。
+   .ph の中では、その印（と空白・句読点）の所でだけ改行するので「7｜つの香り」のような切れ方をしません。
+   1つの言葉が枠より長いときだけ、はみ出さないように途中で折り返します。 */
+.ph { word-break: keep-all; overflow-wrap: anywhere; text-wrap-style: pretty; } /* pretty：最後の行が1語だけにならないように */
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 28px;
+  border-radius: 999px; border: 1px solid transparent;
+  font: 700 15px/1 var(--sans); letter-spacing: 0.06em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, color 0.2s;
+}
+.btn-primary {
+  background: var(--ink); color: #fff;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--flavor) 80%, #000);
+}
+.btn-primary:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--flavor) 55%, var(--ink)); }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--ink); }
+.btn-small { min-height: 40px; padding: 0 16px; font-size: 13px; }
+.btn, .link-btn { text-wrap: balance; } /* 2行になるときは行の長さをそろえる */
+.btn.is-disabled { background: #c9c4b6; color: #fff; box-shadow: none; cursor: not-allowed; transform: none; }
+.btn:focus-visible, .dot:focus-visible, .swatch:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 2px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--flavor) 60%, var(--line));
+  background: color-mix(in srgb, var(--flavor) 10%, #fff);
+  font-size: 13px; font-weight: 500;
+}
+
+/* ---------- ヘッダー ---------- */
+.site-header {
+  position: fixed; inset: 0 0 auto 0; z-index: 20;
+  height: var(--header-h); padding: 0 clamp(16px, 4vw, 40px);
+  display: flex; align-items: center; justify-content: space-between;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.site-header.is-scrolled { background: rgba(248, 242, 228, 0.9); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--line); }
+.brand { display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
+.brand-name { font: 800 20px/1 var(--latin); letter-spacing: 0.02em; }
+.brand-sub { font: 600 11px/1.4 var(--latin); color: var(--ink-soft); }
+.brand-logo { height: 34px; width: auto; }
+.site-nav { display: flex; align-items: center; gap: clamp(12px, 2.4vw, 28px); font: 600 13px/1 var(--latin); letter-spacing: 0.12em; }
+.site-nav a { text-decoration: none; }
+.site-nav .nav-buy { padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--sans); letter-spacing: 0.06em; }
+@media (max-width: 560px) { .site-nav a:not(.nav-buy) { display: none; } }
+
+/* ---------- ヒーロー ---------- */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  padding: calc(var(--header-h) + 12px) clamp(16px, 5vw, 64px) 72px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center; gap: clamp(16px, 3vw, 48px);
+  background:
+    radial-gradient(60% 55% at 72% 55%, color-mix(in srgb, var(--flavor) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-soft), var(--bg));
+  overflow: hidden;
+}
+.hero-copy { position: relative; z-index: 2; max-width: 560px; justify-self: end; width: 100%; }
+.hero-series {
+  display: inline-block; padding: 4px 16px; margin-bottom: 18px;
+  font: 700 12px/1.6 var(--serif); letter-spacing: 0.24em; color: #fff;
+  background: linear-gradient(90deg, var(--gold), #d3b46a, var(--gold));
+}
+.hero-tagline {
+  font: 800 clamp(40px, 6.4vw, 84px)/1.18 var(--serif);
+  letter-spacing: 0.02em; white-space: pre-line;
+}
+/* キャッチコピーを画像にしたとき */
+.hero-tagline.is-image { line-height: 0; }
+.hero-tagline-img { width: clamp(300px, 36vw, 540px); height: auto; margin-left: -0.6%; }
+.hero-lead { margin-top: 18px; color: var(--ink-soft); font-size: clamp(14px, 1.3vw, 16px); max-width: 30em; text-wrap: balance; }
+
+.hero-panel {
+  margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line);
+  min-height: 210px;
+  opacity: 0; transform: translateY(14px); pointer-events: none;
+  transition: opacity 0.5s, transform 0.5s;
+}
+.hero-panel.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.hero-eyebrow { font: 600 12px/1 var(--latin); letter-spacing: 0.28em; color: var(--gold); }
+.hero-flavor-name { margin-top: 10px; font: 700 clamp(24px, 3vw, 36px)/1.3 var(--serif); }
+.hero-flavor-en { font: 600 12px/1.8 var(--latin); letter-spacing: 0.18em; color: color-mix(in srgb, var(--flavor) 70%, var(--ink)); }
+.hero-panel .recipe { margin-top: 12px; }
+
+/* 素材の並び（高麗人参 ＋ ウォーターメロン） */
+.recipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.recipe-item {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px;
+  border-radius: 999px; background: #fff;
+  border: 1px solid color-mix(in srgb, var(--flavor) 50%, var(--line));
+  font-size: 14px; font-weight: 500; line-height: 1.4;
+}
+.recipe-item img { width: 34px; height: 34px; object-fit: contain; }
+.recipe-unit { display: inline-flex; align-items: center; gap: 10px; }
+.recipe-plus { color: var(--gold); font-weight: 700; font-size: 14px; }
+.name-part { display: inline-block; } /* 名前はこのまとまりの間でだけ改行する */
+.recipe-small .recipe-item { font-size: 12px; padding: 2px 10px 2px 4px; gap: 5px; }
+.recipe-small .recipe-item img { width: 24px; height: 24px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+
+/* 舞台 */
+.hero-stage {
+  position: relative; z-index: 1;
+  height: min(74svh, 720px); min-height: 380px;
+  perspective: 900px;
+}
+.stage-glow {
+  position: absolute; left: 50%; top: 46%; width: 86%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--flavor) 34%, #fff) 0%, transparent 66%);
+  transition: background 0.6s;
+}
+.stage-floor {
+  position: absolute; left: 6%; right: 6%; top: 84%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+}
+.stage-product {
+  position: absolute; left: 0; top: 0; max-width: none;
+  transform-origin: 50% 100%; opacity: 0; will-change: transform, opacity;
+  filter: drop-shadow(0 22px 26px color-mix(in srgb, var(--flavor) 45%, rgba(20, 28, 58, 0.4)));
+}
+.stage-fx {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
+  /* 上端で粒子やミストがすっぱり切れないよう、ふちをぼかす */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%);
+}
+.stage-ring {
+  position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  border: 3px solid var(--flavor); opacity: 0; pointer-events: none;
+}
+.stage-ring.is-on { animation: ring 0.7s ease-out; }
+@keyframes ring {
+  0% { opacity: 0.9; transform: scale(0.4, 0.14); }
+  100% { opacity: 0; transform: scale(var(--ring-grow, 14), calc(var(--ring-grow, 14) * 0.33)); }
+}
+
+.hero-dots {
+  position: absolute; left: 0; right: 0; bottom: 30px; z-index: 3;
+  display: flex; justify-content: center; gap: 4px;
+}
+.dot, .swatch {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; position: relative;
+}
+.dot::after, .swatch::after {
+  content: ""; position: absolute; inset: 10px; border-radius: 50%;
+  background: var(--c); transition: inset 0.25s, box-shadow 0.25s;
+}
+.dot[aria-selected="true"]::after { inset: 6px; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--c); }
+.scroll-hint {
+  position: absolute; right: clamp(12px, 3vw, 36px); bottom: 38px;
+  font: 600 10px/1 var(--latin); letter-spacing: 0.3em; color: var(--ink-soft);
+  writing-mode: vertical-rl;
+}
+
+/* スマホ・タブレット縦：キャッチコピー → 演出 → 名前と購入ボタン の順に縦に積む */
+@media (max-width: 860px) {
+  .hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding-top: calc(var(--header-h) + 4px); padding-bottom: 64px; gap: 0;
+    --ring-grow: 7;
+    background:
+      radial-gradient(95% 34% at 50% 46%, color-mix(in srgb, var(--flavor) 26%, transparent), transparent 72%),
+      linear-gradient(180deg, var(--bg-soft), var(--bg));
+  }
+  .hero-copy { display: contents; } /* 中身を .hero の直接の子として並べ替える */
+  .hero-series { order: 1; margin-bottom: 8px; font-size: 10px; padding: 3px 12px; }
+  .hero-tagline { order: 2; font-size: clamp(26px, 7.6vw, 40px); line-height: 1.25; }
+  .hero-tagline-img { width: min(70vw, 300px); margin: 2px auto 0; }
+  .hero-lead { display: none; }
+  .hero-stage { order: 3; width: 100%; height: 43svh; min-height: 230px; max-height: 460px; flex: none; }
+  .hero-panel { order: 4; width: 100%; min-height: 0; margin-top: 4px; padding-top: 0; border-top: 0; }
+  .hero-eyebrow { display: none; }
+  .hero-flavor-name { margin-top: 0; font-size: clamp(21px, 6vw, 30px); }
+  .hero-panel .recipe { margin-top: 8px; }
+  .hero-actions { margin-top: 14px; }
+  .hero-panel .recipe, .hero-actions { justify-content: center; }
+  .hero-actions .btn-primary { width: 100%; max-width: 340px; }
+  .hero-actions .btn-ghost { min-height: 36px; padding: 0 16px; font-size: 12px; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  .hero-dots { bottom: 14px; }
+  .scroll-hint { display: none; }
+}
+/* 背の低いスマホでは、購入ボタンが最初の画面に収まるよう「もう一度見る」を隠す */
+@media (max-width: 860px) and (max-height: 700px) {
+  .hero-actions .btn-ghost { display: none; }
+}
+
+/* ---------- 共通セクション ---------- */
+.section { padding: clamp(64px, 9vw, 120px) clamp(16px, 5vw, 64px); max-width: 1240px; margin: 0 auto; }
+.section-head { text-align: center; margin-bottom: clamp(28px, 4vw, 56px); }
+.section-en { font: 600 12px/1 var(--latin); letter-spacing: 0.32em; color: var(--gold); }
+.section-title { margin-top: 14px; font: 700 clamp(26px, 3.6vw, 42px)/1.4 var(--serif); white-space: pre-line; }
+.section-lead { margin-top: 10px; color: var(--ink-soft); text-wrap: balance; }
+
+/* ---------- フレーバー一覧 ---------- */
+.badge {
+  position: absolute; top: 14px; left: 14px; z-index: 2; padding: 3px 10px; border-radius: 999px;
+  background: var(--flavor); color: #fff; font: 700 10px/1.5 var(--latin); letter-spacing: 0.16em;
+}
+
+/* 楕円のルーレット */
+/* isolation: 中の重なり順（本体・中央の説明）をルーレットの中だけに閉じ込め、スクロールしたときに上部のメニューより前に出ないようにする */
+.roulette { position: relative; isolation: isolate; --item-h: clamp(120px, 13vw, 168px); }
+.roulette-wheel {
+  position: relative; height: clamp(540px, 46vw, 620px);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.roulette-orbit {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  border: 1px solid var(--gold-soft);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--flavor) 16%, transparent), transparent 78%);
+  transition: background 0.5s;
+}
+.roulette-item {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  height: var(--item-h); will-change: transform, opacity;
+  -webkit-tap-highlight-color: transparent;
+}
+.roulette-item img {
+  height: 100%; width: auto; pointer-events: none; opacity: var(--o, 1);
+  filter: drop-shadow(0 10px 12px rgba(20, 28, 58, 0.25));
+  transition: filter 0.4s;
+}
+.roulette-item.is-top img { filter: drop-shadow(0 16px 22px color-mix(in srgb, var(--flavor) 60%, rgba(20, 28, 58, 0.35))); }
+/* 各フレーバーの名前。本体が小さくなっても文字の大きさは変えない */
+.roulette-label {
+  position: absolute; left: 50%; top: 100%; margin-top: 6px;
+  transform: translateX(-50%) scale(calc(1 / var(--s, 1))); transform-origin: 50% 0;
+  width: max-content; max-width: 8.5em; text-align: center; text-wrap: balance;
+  font: 700 13px/1.35 var(--serif); color: var(--ink); pointer-events: none;
+  text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg);
+}
+/* てっぺんの名前は、すぐ下の中央に大きく出ているので重ねない */
+.roulette-item.is-top .roulette-label { opacity: 0; }
+.roulette-item:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 12px; }
+.roulette-center {
+  /* 位置（--center-top）は roulette.js が、てっぺんの本体のすぐ下になるよう決めます */
+  position: absolute; left: 50%; top: var(--center-top, 45%); transform: translateX(-50%);
+  width: min(400px, 40%); text-align: center; z-index: 120;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.roulette-center .badge { position: static; }
+.roulette-name { font: 700 clamp(20px, 2.4vw, 30px)/1.35 var(--serif); margin: 0; }
+/* 「選択中」のしるし（フレーバー名の右上）。文言は site.config.js の lineup.currentLabel
+   地はフレーバーの色、点は紺、文字は白（黄色など明るい色の上でも読めるよう、ごく薄い影をつける） */
+.roulette-current {
+  display: inline-flex; align-items: center; gap: 5px; vertical-align: top;
+  margin: 0.15em 0 0 0.5em; padding: 2px 9px 2px 7px; border-radius: 999px;
+  background: var(--flavor); color: #fff; font: 700 10px/1.5 var(--sans); letter-spacing: 0.1em; white-space: nowrap;
+  text-shadow: 0 0 2px rgba(20, 28, 58, 0.5), 0 1px 1px rgba(20, 28, 58, 0.3); transition: background-color 0.5s;
+}
+.roulette-current::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.roulette-current:empty { display: none; }
+.roulette-en { font: 600 11px/1.6 var(--latin); letter-spacing: 0.18em; color: color-mix(in srgb, var(--flavor) 70%, var(--ink)); }
+.roulette-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
+.roulette-center .recipe { justify-content: center; margin-top: 6px; }
+.roulette-price { font: 600 20px/1.4 var(--latin); }
+.roulette-price:empty { display: none; }
+.roulette-actions { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.roulette-arrow {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-soft);
+  font: 400 22px/1 var(--latin); color: var(--ink); cursor: pointer; padding: 0 0 3px;
+}
+.roulette-arrow:hover { border-color: var(--ink); }
+.roulette-arrow:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .roulette { --item-h: clamp(84px, 25vw, 110px); }
+  /* 縦長の楕円にして、名前どうし・名前と本体が重ならない間隔をとる */
+  .roulette-wheel { height: clamp(560px, 158vw, 680px); }
+  .roulette-label { font-size: 11px; max-width: none; line-height: 1.3; }
+  .roulette-label .name-part { display: block; }
+  /* 中央の説明（名前・価格・ボタン）も、パソコンと同じくルーレットの内側（てっぺんの本体のすぐ下）に置く。
+     重なり順は 99：てっぺんの本体（100）より下、ほかの本体より上 */
+  .roulette-center {
+    width: min(340px, calc(100% + 8px)); padding: 12px 10px 14px; z-index: 99;
+    touch-action: pan-y; /* 縦はページのスクロール、横のスワイプはルーレットを回す */
+  }
+  /* その下地：ルーレットのような縦長の楕円に、フレーバーの色を少し混ぜた生成りのグラデーション。
+     中心は濃く、縁に行くほど薄くなる（すりガラスのぼかしも同じように薄れる）。
+     てっぺんの本体には重ならず、後ろのほかの本体は縁に近いほどはっきり見える */
+  .roulette-center::before {
+    content: ""; position: absolute; inset: -34% -6%; z-index: -1; border-radius: 50%; pointer-events: none;
+    background: color-mix(in srgb, color-mix(in srgb, var(--flavor) 12%, var(--bg)) 92%, transparent);
+    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    -webkit-mask-image: radial-gradient(closest-side, #000 50%, rgba(0, 0, 0, 0.6) 76%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 50%, rgba(0, 0, 0, 0.6) 76%, transparent 100%);
+  }
+  /* てっぺん付近を通る本体の名前は、回っている途中も中央の名前と重ならないよう消す（--o は roulette.js が設定） */
+  .roulette-label { opacity: clamp(0, calc((0.955 - var(--o, 0)) / 0.045), 1); }
+  /* 縁の薄いところで後ろの本体に重なっても読めるよう、文字のまわりをほんのり生成りにする */
+  .roulette-name, .roulette-en, .roulette-desc, .roulette-price { text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg); }
+  .roulette-desc { font-size: 13px; }
+  .roulette-actions { flex-wrap: wrap; gap: 6px; }
+  .roulette-arrow { width: 36px; height: 36px; font-size: 20px; }
+}
+
+/* ---------- 素材紹介 ---------- */
+.botanical-groups { display: grid; gap: clamp(28px, 4vw, 48px); }
+.botanical-label {
+  display: flex; align-items: center; gap: 16px; margin: 0 0 18px;
+  font: 700 18px/1.4 var(--serif); color: var(--gold);
+}
+.botanical-label::after { content: ""; flex: 1; height: 1px; background: var(--gold-soft); }
+.botanical-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 18px 14px; }
+.botanical { text-align: center; }
+.botanical-fig { height: 132px; display: grid; place-items: center; }
+.botanical-fig img { max-height: 124px; width: auto; max-width: 92%; filter: drop-shadow(0 8px 10px rgba(20, 28, 58, 0.16)); transition: transform 0.35s; }
+.botanical:hover .botanical-fig img { transform: translateY(-6px) rotate(-4deg); }
+.botanical-name { margin-top: 8px; font: 700 16px/1.4 var(--serif); }
+.botanical-en { font: 600 10px/1.6 var(--latin); letter-spacing: 0.18em; color: var(--gold); }
+.botanical-note { margin-top: 2px; font-size: 12px; color: var(--ink-soft); line-height: 1.5; text-wrap: balance; }
+
+/* ---------- コンセプト ---------- */
+.concept { text-align: center; }
+.concept-body { max-width: 40em; margin: 0 auto; color: var(--ink-soft); text-wrap: pretty; }
+.concept-points { margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.point { padding: 26px 18px; border-top: 2px solid var(--gold); background: var(--bg-soft); }
+.point-title { font: 700 20px/1.4 var(--serif); }
+.point-text { margin-top: 6px; font-size: 14px; color: var(--ink-soft); }
+.footnote { margin-top: 28px; font-size: 12px; color: var(--ink-soft); }
+
+/* ---------- ことばの説明（「DePIN」などを押すと開く） ---------- */
+.term {
+  display: inline; margin: 0; padding: 0 1px; border: 0; background: none; cursor: pointer;
+  font: inherit; font-weight: 700; color: var(--gold-ink);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.term::after {
+  content: "?"; display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-left: 3px;
+  border-radius: 50%; background: var(--gold); color: #fff; font: 700 0.72em/1 var(--latin); vertical-align: 0.1em;
+}
+.term:hover { color: var(--ink); }
+.term:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.term-dialog {
+  width: min(460px, calc(100% - 32px)); max-height: min(86vh, 720px); margin: auto; padding: 0; border: 0;
+  border-radius: 24px; background: var(--bg-soft); color: var(--ink); overflow: auto;
+  box-shadow: 0 30px 80px -20px rgba(20, 28, 58, 0.45);
+}
+.term-dialog::backdrop { background: rgba(20, 28, 58, 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.term-box { position: relative; padding: 28px 26px 24px; text-align: left; }
+.term-x {
+  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink-soft); font: 400 24px/1 var(--latin); cursor: pointer;
+}
+.term-x:hover { background: rgba(20, 28, 58, 0.06); color: var(--ink); }
+.term-x:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.term-eyebrow { font: 700 11px/1.4 var(--sans); letter-spacing: 0.18em; color: var(--gold-ink); }
+.term-title { margin-top: 4px; padding-right: 32px; font: 700 24px/1.4 var(--serif); }
+.term-lead { margin-top: 10px; font-size: 15px; font-weight: 700; line-height: 1.7; text-wrap: pretty; }
+/* たとえの絵：上の段（身近なもの・金）と下の段（DePIN・紺）を、アイコンと短い言葉で見比べる */
+.term-pic { margin-top: 14px; display: grid; gap: 8px; }
+.pic-row { padding: 10px 12px 12px; border-radius: 16px; }
+.pic-row.is-like { background: #f8efda; }
+.pic-row.is-real { background: #e8eaf2; }
+.pic-name { display: inline-block; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.8; }
+.is-like .pic-name { background: #fff; color: var(--gold-ink); }
+.is-real .pic-name { background: var(--ink); color: #fff; }
+.pic-steps { margin: 6px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pic-step {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  text-align: center; font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--ink);
+}
+.pic-text { text-wrap: balance; }
+/* アイコン：白い丸の中に、段の色で描く（形は下の data-icon ごとの絵） */
+.pic-icon {
+  width: 46px; height: 46px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 2px 8px -2px rgba(20, 28, 58, 0.18);
+}
+.pic-icon::before {
+  content: ""; width: 26px; height: 26px; background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+.is-like .pic-icon { color: var(--gold); }
+.is-real .pic-icon { color: var(--ink); }
+/* 左から右へ読む矢印 */
+.pic-step:not(:last-child)::after {
+  content: ""; position: absolute; top: 23px; left: calc(100% + 8px); width: 7px; height: 7px;
+  border-top: 2px solid; border-right: 2px solid; transform: translate(-65%, -50%) rotate(45deg);
+}
+.is-like .pic-step::after { border-color: var(--gold); }
+.is-real .pic-step::after { border-color: var(--ink-soft); }
+.pic-icon[data-icon="solar"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='6' r='2.3'/%3E%3Cpath d='M6.5 1.3v.8M6.5 9.9v.8M1.8 6h.8M10.4 6h.8M3.2 2.7l.6.6M9.2 8.7l.6.6M3.2 9.3l.6-.6M9.2 3.3l.6-.6'/%3E%3Cpath d='M8.8 13h12.4l-2.3 7.5H6.5Z'/%3E%3Cpath d='M13 13l-1.7 7.5M17.1 13l-1.7 7.5M7.6 16.8h12.5'/%3E%3C/svg%3E"); }
+.pic-icon[data-icon="bolt"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.6 2.5 5.4 13.6h6.1l-1.1 7.9 8.2-11.1h-6.1Z'/%3E%3C/svg%3E"); }
+.pic-icon[data-icon="yen"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M8.6 7.1 12 12l3.4-4.9M12 12v5.3M8.9 12.4h6.2M8.9 15.1h6.2'/%3E%3C/svg%3E"); }
+.pic-icon[data-icon="device"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.6' y='2.4' width='10.8' height='19.2' rx='2.6'/%3E%3Cpath d='M10.6 18.3h2.8'/%3E%3C/svg%3E"); }
+.pic-icon[data-icon="signal"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.2 10a11 11 0 0 1 15.6 0M7.5 13.3a6.4 6.4 0 0 1 9 0'/%3E%3Ccircle cx='12' cy='17.2' r='1.6' fill='%23000' stroke='none'/%3E%3C/svg%3E"); }
+.pic-icon[data-icon="coin"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 6.9l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.7l-3 1.6.6-3.4-2.5-2.4 3.4-.5Z' fill='%23000'/%3E%3C/svg%3E"); }
+/* しくみ：3つを横に並べ、矢印でつなぐ */
+.term-steps {
+  margin: 16px 0 0; padding: 0; list-style: none; counter-reset: term;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+.term-step {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 6px 10px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+  counter-increment: term; text-align: center; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft);
+}
+.term-step::before {
+  content: counter(term); width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--ink); color: #fff; font: 600 12px/1 var(--latin);
+}
+.term-step:not(:last-child)::after {
+  content: "›"; position: absolute; top: 50%; right: -13px; z-index: 1; transform: translateY(-50%);
+  width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--gold); color: #fff; font: 700 13px/1 var(--latin); padding-bottom: 2px;
+}
+.term-step b { color: var(--ink); font-size: 13.5px; white-space: nowrap; }
+.term-step span { text-wrap: balance; }
+.term-body { margin-top: 14px; font-size: 14px; line-height: 1.8; text-wrap: pretty; }
+.term-note { margin-top: 10px; font-size: 11px; color: var(--ink-soft); line-height: 1.7; }
+.term-close { margin-top: 16px; width: 100%; }
+
+/* ---------- 購入 ---------- */
+.purchase-box {
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 56px);
+  padding: clamp(20px, 4vw, 48px); border-radius: 28px;
+  background: var(--bg-soft); border: 1px solid var(--line);
+}
+.purchase-visual {
+  min-height: 340px; border-radius: 20px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--flavor) 34%, #fff), transparent 72%);
+  transition: background 0.4s;
+}
+.purchase-visual { position: relative; overflow: hidden; }
+.purchase-product { position: relative; z-index: 1; height: min(340px, 48vh); width: auto; filter: drop-shadow(0 20px 24px color-mix(in srgb, var(--flavor) 45%, rgba(20, 28, 58, 0.4))); }
+.purchase-ing { position: absolute; width: 38%; max-width: 190px; filter: drop-shadow(0 10px 12px rgba(20, 28, 58, 0.2)); }
+.purchase-ing-0 { left: 2%; bottom: 4%; transform: rotate(-8deg); }
+.purchase-ing-1 { right: 2%; bottom: 4%; transform: rotate(8deg); }
+.purchase-ing-2 { right: 4%; top: 4%; width: 28%; transform: rotate(16deg); }
+.purchase-detail { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.swatches { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -8px 6px; }
+.swatch { width: 44px; height: 44px; }
+.swatch::after { inset: 9px; }
+.swatch[aria-checked="true"]::after { inset: 7px; box-shadow: 0 0 0 3px var(--bg-soft), 0 0 0 5px var(--c); }
+.purchase-name { font: 700 clamp(24px, 3vw, 34px)/1.3 var(--serif); }
+.purchase-en { font: 600 12px/1 var(--latin); letter-spacing: 0.18em; color: color-mix(in srgb, var(--flavor) 70%, var(--ink)); }
+.purchase-desc { color: var(--ink-soft); }
+.purchase-price { font: 600 28px/1.4 var(--latin); }
+.purchase-price:empty { display: none; }
+.qty { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.qty select { height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; }
+.btn-buy { width: 100%; max-width: 380px; min-height: 60px; font-size: 17px; margin-top: 8px; }
+.purchase-notes { margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+.purchase-notes li::before { content: "※"; }
+
+/* ---------- 支払い方法のバナー（円決済・USDT決済） ----------
+   色は :root の --pay-yen（円決済）と --pay-usdt（USDT決済）。記号（¥・₮）と名前でも見分けられます */
+.pay-select { width: 100%; max-width: 520px; margin-top: 6px; container-type: inline-size; }
+.pay-select-title { margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.pay-banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pay-banner {
+  --pc: var(--pay-yen);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mark text go";
+  align-items: center; gap: 12px; min-height: 88px; padding: 14px 14px 14px 16px; border-radius: 18px;
+  background: var(--pc); color: #fff; text-decoration: none; text-align: left;
+  box-shadow: 0 14px 28px -16px var(--pc); transition: transform 0.2s, box-shadow 0.2s;
+}
+.pay-banner.is-usdt { --pc: var(--pay-usdt); }
+.pay-banner:hover { transform: translateY(-2px); box-shadow: 0 18px 32px -14px var(--pc); }
+.pay-banner:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.pay-mark {
+  grid-area: mark; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: var(--pc); font: 800 22px/1 var(--latin);
+}
+.pay-text { grid-area: text; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pay-kind { font: 700 19px/1.3 var(--sans); letter-spacing: 0.04em; }
+.pay-sub { font-size: 12px; line-height: 1.5; font-weight: 500; }
+.pay-sub span { display: block; }
+.pay-sub .pay-price { font: 600 15px/1.4 var(--latin); }
+.pay-go { grid-area: go; font: 400 22px/1 var(--latin); }
+.pay-banner.is-disabled { --pc: #a9a393; cursor: not-allowed; box-shadow: none; transform: none; }
+/* 置き場所が狭いとき（スマホ・タブレット）：2つを横に並べたまま、中身は縦に積む（「円決｜済」のように切れないように） */
+@container (max-width: 460px) {
+  .pay-banner {
+    grid-template-columns: auto 1fr; grid-template-areas: "mark go" "text text";
+    align-items: start; align-content: start; gap: 8px; min-height: 0; padding: 12px 12px 14px; border-radius: 16px;
+  }
+  .pay-mark { width: 34px; height: 34px; font-size: 18px; }
+  .pay-go { justify-self: end; padding-top: 4px; }
+  .pay-kind { font-size: 17px; }
+  .pay-sub .pay-price { font-size: 14px; }
+}
+
+/* ルーレットの「円で購入」「USDTで購入」 */
+.roulette-pay { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.roulette-pay + .roulette-actions { margin-top: 4px; }
+.pay-chip {
+  --pc: var(--pay-yen);
+  display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px 0 6px;
+  border-radius: 999px; background: var(--pc); color: #fff; text-decoration: none; white-space: nowrap;
+  font: 700 13px/1 var(--sans); letter-spacing: 0.04em;
+  box-shadow: 0 8px 18px -10px var(--pc); transition: transform 0.2s, box-shadow 0.2s;
+}
+.pay-chip.is-usdt { --pc: var(--pay-usdt); }
+.pay-chip:hover { transform: translateY(-2px); }
+.pay-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.pay-chip-mark {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: #fff; color: var(--pc); font: 800 15px/1 var(--latin);
+}
+.pay-chip.is-disabled { --pc: #a9a393; cursor: not-allowed; box-shadow: none; transform: none; }
+@media (max-width: 760px) {
+  .purchase-box { grid-template-columns: 1fr; }
+  .purchase-visual { min-height: 260px; }
+  .purchase-product { height: 240px; }
+  .btn-buy { max-width: none; }
+}
+
+/* ---------- フッター ---------- */
+.site-footer { padding: 40px 16px 48px; text-align: center; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-bottom: 16px; }
+.copyright { font-family: var(--latin); letter-spacing: 0.08em; }
+
+/* ---------- 年齢確認 ---------- */
+.age-gate {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgba(20, 28, 58, 0.72); backdrop-filter: blur(8px);
+}
+.age-box { width: min(420px, 100%); padding: 36px 28px; border-radius: 24px; background: var(--bg-soft); text-align: center; }
+.age-brand { font: 800 22px/1 var(--latin); }
+.age-message { margin: 18px 0 24px; white-space: pre-line; font-family: var(--serif); font-weight: 500; }
+.age-actions { display: flex; gap: 12px; justify-content: center; }
+.age-actions .btn { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- スマホ向けの細かな調整 ---------- */
+@media (max-width: 600px) {
+  .section { padding-top: 56px; padding-bottom: 56px; }
+  .section-title { font-size: 24px; }
+  .section-lead, .concept-body { font-size: 14px; }
+  /* 素材は3列で、ひと目で見渡せるように */
+  .botanical-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; }
+  .botanical-fig { height: 92px; }
+  .botanical-fig img { max-height: 88px; }
+  .botanical-name { font-size: min(14px, 3.4vw); margin-top: 4px; } /* 「ウォーターメロン」が1行に入る大きさ */
+  .botanical-en { font-size: 8.5px; letter-spacing: 0.12em; }
+  .botanical-note { display: none; }
+  .botanical-label { font-size: 16px; margin-bottom: 12px; }
+  /* 特長は2列 */
+  .concept-points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+  .point { padding: 18px 10px; }
+  .point-title { font-size: 16px; }
+  .point-text { font-size: 12px; line-height: 1.6; }
+  .footnote { font-size: 11px; text-align: left; }
+  /* 購入欄 */
+  .purchase-box { padding: 16px; border-radius: 22px; gap: 14px; }
+  .purchase-visual { min-height: 230px; }
+  .purchase-product { height: 210px; }
+  .purchase-detail { align-items: center; text-align: center; gap: 8px; }
+  .swatches { justify-content: center; margin: 0; }
+  .swatch { width: 40px; height: 40px; }
+  .purchase-name { font-size: 22px; }
+  .purchase-desc { font-size: 14px; }
+  .purchase-detail .recipe { justify-content: center; }
+  .purchase-notes { text-align: left; align-self: stretch; }
+  .recipe { gap: 6px 8px; }
+  .recipe-unit { gap: 8px; }
+  .recipe-item { font-size: 13px; padding: 3px 12px 3px 5px; gap: 6px; }
+  .recipe-item img { width: 28px; height: 28px; }
+  .age-box { padding: 28px 20px; }
+  .age-message { font-size: 14px; }
+  .pay-select { max-width: none; margin-top: 2px; }
+  /* ことばの説明 */
+  .term-box { padding: 24px 18px 18px; }
+  .term-title { font-size: 21px; }
+  .term-lead { font-size: 14px; }
+  .term-steps { gap: 8px; }
+  .term-step:not(:last-child)::after { right: -12px; }
+  .term-dialog { max-height: min(92vh, 720px); max-height: min(92dvh, 720px); } /* スマホでは説明全体が1画面に入りやすいように */
+  .term-pic { margin-top: 12px; }
+  .pic-row { padding: 8px 8px 10px; }
+  .pic-steps { margin-top: 4px; gap: 12px; }
+  .pic-step { font-size: 12px; gap: 4px; }
+  .pic-icon { width: 42px; height: 42px; }
+  .pic-icon::before { width: 24px; height: 24px; }
+  .pic-step:not(:last-child)::after { top: 21px; left: calc(100% + 6px); }
+}
+.age-message, .point-text, .roulette-desc, .purchase-desc, .footnote { text-wrap: pretty; }
+.age-message { text-wrap: balance; }
+/* 幅の狭いスマホ（iPhone SE など） */
+@media (max-width: 360px) {
+  .hero-stage { height: 38svh; }
+  .recipe-item { font-size: 12px; padding: 2px 9px 2px 4px; gap: 4px; }
+  .recipe-item img { width: 22px; height: 22px; }
+  .recipe-unit { gap: 5px; }
+  .recipe { gap: 6px 5px; }
+  .swatches { gap: 0; }
+  .swatch { width: 34px; height: 34px; }
+  .swatch::after { inset: 8px; }
+  .purchase-box { padding: 14px 12px; }
+  .point-title { font-size: 15px; } /* 「MISTアプリ連携」が1行に入る大きさ */
+  /* たとえの絵：「電気を出すと」「手元の機器で」が1行に入るように */
+  .pic-steps { gap: 10px; }
+  .pic-step { font-size: 11.5px; }
+  .pic-icon { width: 38px; height: 38px; }
+  .pic-icon::before { width: 22px; height: 22px; }
+  .pic-step:not(:last-child)::after { top: 19px; left: calc(100% + 5px); }
+}
