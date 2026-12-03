@@ -88,11 +88,11 @@ window.MIST_PAY_CONFIG = {
   text: {
     pageTitle: "USDTでお支払い",
     buyButton: "USDTで購入する",
-    // 商品サイトの「USDT決済」バナー（購入欄で「円決済」と並べます）と、ルーレットのボタン
+    // 商品サイトのルーレットの「USDTで購入」ボタン（「円で購入」と並べます）
     usdtBanner: {
-      kind: "USDT決済",
+      kind: "USDT決済", // 読み上げ用の名前
       note: "ウォレットで支払う",
-      short: "USDTで購入",
+      short: "USDTで購入", // ボタンの文字
     },
     demoBanner: "デモサイトです。お金は動きません（ウォレットを接続しても送金はしません）。",
     completeTitle: "お支払いが完了しました",

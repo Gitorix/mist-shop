@@ -25,7 +25,7 @@
     <a href="#lineup">FLAVORS</a>
     <a href="#botanicals">BOTANICALS</a>
     <a href="#concept">CONCEPT</a>
-    <a class="nav-buy" href="#purchase">購入する</a>
+    <a class="nav-buy" href="#lineup" id="navBuy">購入する</a>
   </nav>
 </header>
 
@@ -43,7 +43,7 @@
         <p class="hero-flavor-en" id="heroFlavorEn"></p>
         <ul class="recipe" id="heroRecipe"></ul>
         <div class="hero-actions">
-          <a class="btn btn-primary" id="heroCta" href="#purchase"></a>
+          <a class="btn btn-primary" id="heroCta" href="#lineup"></a>
           <button class="btn btn-ghost" id="heroReplay" type="button"></button>
         </div>
       </div>
@@ -93,6 +93,8 @@
         </div>
       </div>
     </div>
+    <!-- 注意書き（円決済・USDT決済の説明など）。文言は site.config.js の purchase.notes -->
+    <ul class="lineup-notes" id="lineupNotes" hidden></ul>
   </section>
 
   <!-- 素材紹介 -->
@@ -114,50 +116,6 @@
     <p class="concept-body" id="conceptBody"></p>
     <ul class="concept-points" id="conceptPoints"></ul>
     <p class="footnote" id="conceptFootnote"></p>
-  </section>
-
-  <!-- 購入 -->
-  <section class="section purchase" id="purchase">
-    <div class="section-head">
-      <p class="section-en">ORDER</p>
-      <h2 class="section-title" id="purchaseTitle"></h2>
-      <p class="section-lead" id="purchaseLead"></p>
-    </div>
-    <div class="purchase-box">
-      <div class="purchase-visual">
-        <img class="purchase-product" id="purchaseImage" alt="">
-        <div class="purchase-ings" id="purchaseIngs"></div>
-      </div>
-      <div class="purchase-detail">
-        <div class="swatches" id="purchaseSwatches" role="radiogroup" aria-label="フレーバー"></div>
-        <p class="purchase-name" id="purchaseName"></p>
-        <p class="purchase-en" id="purchaseEn"></p>
-        <p class="purchase-desc" id="purchaseDesc"></p>
-        <ul class="recipe" id="purchaseRecipe"></ul>
-        <p class="purchase-price" id="purchasePrice"></p>
-        <label class="qty" id="qtyWrap" hidden>数量
-          <select id="qtySelect"></select>
-        </label>
-        <a class="btn btn-primary btn-buy" id="buyButton" href="#"></a>
-        <!-- 支払い方法のバナー（円決済・USDT決済）。USDT決済の設定があるときは、上のボタンの代わりにこちらを出します -->
-        <div class="pay-select" id="paySelect" hidden>
-          <p class="pay-select-title" id="paySelectTitle"></p>
-          <div class="pay-banners" role="group" aria-labelledby="paySelectTitle">
-            <a class="pay-banner is-yen" id="buyYen">
-              <span class="pay-mark" aria-hidden="true">¥</span>
-              <span class="pay-text"><span class="pay-kind"></span><span class="pay-sub"></span></span>
-              <span class="pay-go" aria-hidden="true">↗</span>
-            </a>
-            <a class="pay-banner is-usdt" id="buyUsdt">
-              <span class="pay-mark" aria-hidden="true">₮</span>
-              <span class="pay-text"><span class="pay-kind"></span><span class="pay-sub"></span></span>
-              <span class="pay-go" aria-hidden="true">›</span>
-            </a>
-          </div>
-        </div>
-        <ul class="purchase-notes" id="purchaseNotes"></ul>
-      </div>
-    </div>
   </section>
 </main>
 

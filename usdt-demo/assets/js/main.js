@@ -259,112 +259,29 @@
     $("footerLinks").appendChild(li);
   });
 
-  /* ---------- 購入セクション ---------- */
-  var P = C.purchase;
-  var selected = 0;
-  $("purchaseTitle").textContent = P.title || "";
-  $("purchaseLead").textContent = P.lead || "";
-  (P.notes || []).forEach(function (n) { $("purchaseNotes").appendChild(el("li", null, n)); });
-
-  if (P.enableQuantity) {
-    $("qtyWrap").hidden = false;
-    for (var q = 1; q <= (P.maxQuantity || 10); q++) {
-      var o = el("option", null, String(q)); o.value = String(q);
-      $("qtySelect").appendChild(o);
-    }
-    $("qtySelect").addEventListener("change", updateBuyLink);
-  }
-
-  flavors.forEach(function (f, i) {
-    var b = el("button", "swatch");
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-label", f.name);
-    b.title = f.name;
-    b.style.setProperty("--c", f.color);
-    b.addEventListener("click", function () { selectFlavor(i); });
-    $("purchaseSwatches").appendChild(b);
-  });
-
-  // USDT決済の設定があるときは、購入ボタンの代わりに「円決済」「USDT決済」のバナーを並べる
-  // （価格は各バナーの中に出すので、上の価格の行は隠す）
+  /* ---------- 購入（購入ボタンはルーレットの中） ---------- */
+  var P = C.purchase || {};
+  // USDT決済の設定があるときは、ルーレットに「円で購入」「USDTで購入」の2つを出す（ないときは「購入へ」）
   var DUAL = !!PAY;
-  if (DUAL) {
-    $("buyButton").hidden = true;
-    $("purchasePrice").hidden = true;
-    $("paySelectTitle").textContent = P.payLabel || "お支払い方法を選んでください";
-    $("paySelect").hidden = false;
-  }
-  // バナーの中身：支払い方法の名前・価格・ひとこと（行き先がなければ「販売準備中」）
-  function fillBanner(a, kind, price, note, href, newTab, flavorName) {
-    a.querySelector(".pay-kind").textContent = kind;
-    var sub = a.querySelector(".pay-sub");
-    sub.textContent = "";
-    if (href && price) sub.appendChild(el("span", "pay-price", price));
-    sub.appendChild(el("span", "pay-note", href ? note : (P.comingSoonLabel || "販売準備中")));
-    setLink(a, href, newTab);
-    a.setAttribute("aria-label", flavorName + "を" + kind + "で購入：" +
-      [href ? price : "", sub.lastChild.textContent.replace(/\u200b/g, "")].filter(Boolean).join("、") + (href && newTab ? "（別サイト・新しいタブで開きます）" : ""));
-  }
-  function updateBuyLink() {
-    var f = flavors[selected];
-    var btn = $("buyButton");
-    if (DUAL) {
-      if (!f) return;
-      var qty = P.enableQuantity ? $("qtySelect").value : "1";
-      fillBanner($("buyYen"), YEN.kind || "円決済", yenPriceText(f), YEN.note || "公式ストアで購入",
-        yenUrl(f, qty), P.openInNewTab, f.name);
-      fillBanner($("buyUsdt"), USDT.kind || "USDT決済", usdtPriceText(f), USDT.note || "ウォレットで支払う",
-        usdtPrice(f) ? checkoutUrl(f, qty) : "", false, f.name);
-      return;
-    }
-    if (!f || !f.buyUrl || f.buyUrl === "#") {
-      btn.textContent = P.comingSoonLabel || "販売準備中";
-      btn.removeAttribute("href");
-      btn.setAttribute("aria-disabled", "true");
-      btn.classList.add("is-disabled");
-      return;
-    }
-    var url = f.buyUrl;
-    if (P.enableQuantity) url += (url.indexOf("?") < 0 ? "?" : "&") + "qty=" + encodeURIComponent($("qtySelect").value);
-    btn.textContent = P.buttonLabel || "購入ページへ進む";
-    btn.href = url;
-    btn.removeAttribute("aria-disabled");
-    btn.classList.remove("is-disabled");
-    if (P.openInNewTab) { btn.target = "_blank"; btn.rel = "noopener"; } else { btn.removeAttribute("target"); }
-  }
+  // 注意書き（円決済・USDT決済の説明など）はルーレットの下に出す
+  (P.notes || []).forEach(function (n) { $("lineupNotes").appendChild(el("li", null, n)); });
+  $("lineupNotes").hidden = !(P.notes || []).length;
 
-  function selectFlavor(i, fromRoulette) {
-    var f = flavors[i];
-    if (!f) return;
-    selected = i;
-    // ルーレットも同じフレーバーをてっぺんへ回す
-    if (!fromRoulette && roulette) roulette.select(i, true);
-    $("purchase").style.setProperty("--flavor", f.color);
-    $("purchaseImage").src = f.productImage || "";
-    $("purchaseImage").alt = f.name;
-    setName($("purchaseName"), f);
-    $("purchaseEn").textContent = f.nameEn || "";
-    $("purchaseDesc").textContent = f.description || "";
-    $("purchasePrice").textContent = priceText(f);
-    recipe($("purchaseRecipe"), f);
-    var pi = $("purchaseIngs");
-    pi.textContent = "";
-    ingsOf(f).forEach(function (ing, n) {
-      var im = el("img", "purchase-ing purchase-ing-" + n);
-      im.src = ing.image; im.alt = "";
-      pi.appendChild(im);
-    });
-    var sw = $("purchaseSwatches").children;
-    for (var k = 0; k < sw.length; k++) {
-      sw[k].setAttribute("aria-checked", k === i ? "true" : "false");
-    }
-    updateBuyLink();
-  }
-
-  function goPurchase(i) {
-    selectFlavor(i);
-    $("purchase").scrollIntoView({ behavior: "smooth", block: "start" });
+  // 上の「購入する」・ヒーローの「このフレーバーを購入する」：ルーレットへ移り、そのフレーバーの購入ボタンを見せる
+  var callTimer = 0;
+  function goRoulette(i) {
+    roulette.select(i, true); // 自動で回るのを止めて、このフレーバーをてっぺんに
+    $("roulette").scrollIntoView({ behavior: "smooth", block: "start" });
+    // 着いたころに、購入ボタンを軽く弾ませて場所を知らせる
+    var targets = DUAL ? [$("rouletteYen"), $("rouletteUsdt")] : [$("rouletteBuy")];
+    clearTimeout(callTimer);
+    targets.forEach(function (t) { t.classList.remove("is-calling"); });
+    callTimer = setTimeout(function () {
+      targets.forEach(function (t) { void t.offsetWidth; t.classList.add("is-calling"); });
+      callTimer = setTimeout(function () {
+        targets.forEach(function (t) { t.classList.remove("is-calling"); });
+      }, 2000);
+    }, 650);
   }
 
   /* ---------- フレーバー一覧（楕円のルーレット） ---------- */
@@ -413,7 +330,12 @@
     $("rouletteUsdt").querySelector(".pay-chip-text").textContent = USDT.short || "USDTで購入";
   }
   function updateRoulettePay(f) {
-    if (!DUAL) return;
+    if (!DUAL) {
+      var buy = $("rouletteBuy"), has = !!yenUrl(f, 1);
+      buy.disabled = !has;
+      buy.textContent = has ? (L.buyLabel || "購入へ") : (P.comingSoonLabel || "販売準備中");
+      return;
+    }
     var yen = $("rouletteYen"), usd = $("rouletteUsdt"), yHref = yenUrl(f, 1);
     setLink(yen, yHref, P.openInNewTab);
     setLink(usd, usdtPrice(f) ? checkoutUrl(f, 1) : "", false);
@@ -445,11 +367,7 @@
     orbit: $("rouletteOrbit"),
     items: wheelItems,
     options: L,
-    onChange: function (i, byUser) {
-      showInRoulette(i);
-      // 利用者が選んだときだけ、購入欄の選択もそろえる（自動回転では変えない）
-      if (byUser && i !== selected) selectFlavor(i, true);
-    },
+    onChange: function (i) { showInRoulette(i); },
   });
   $("roulettePrev").addEventListener("click", function () { roulette.prev(); });
   $("rouletteNext").addEventListener("click", function () { roulette.next(); });
@@ -469,8 +387,13 @@
     });
     box.addEventListener("pointercancel", function () { x0 = null; });
   })();
-  // 「購入へ」（USDT決済の設定がないときだけ表示）：購入欄へ移る
-  $("rouletteBuy").addEventListener("click", function () { goPurchase(roulette.index()); });
+  // 「購入へ」（USDT決済の設定がないときだけ表示）：そのフレーバーの購入ページ（公式ストアなど）へ
+  $("rouletteBuy").addEventListener("click", function () {
+    var u = yenUrl(flavors[roulette.index()], 1);
+    if (!u) return;
+    if (P.openInNewTab) window.open(u, "_blank", "noopener"); else location.href = u;
+  });
+  $("navBuy").addEventListener("click", function (e) { e.preventDefault(); goRoulette(roulette.index()); });
   $("rouletteSee").addEventListener("click", function () {
     var i = roulette.index();
     stopAutoplay();
@@ -531,7 +454,7 @@
   $("heroCta").addEventListener("click", function (e) {
     e.preventDefault();
     stopAutoplay();
-    goPurchase(current);
+    goRoulette(current);
   });
   $("heroReplay").addEventListener("click", function () { stopAutoplay(); playHero(current); });
 
@@ -561,7 +484,6 @@
   function start() {
     showInRoulette(current);
     roulette.select(current, false);
-    selectFlavor(current, true);
     playHero(current); // 画像の読み込みはアニメーション側で待ちます
   }
 
