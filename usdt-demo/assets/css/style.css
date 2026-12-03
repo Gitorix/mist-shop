@@ -22,6 +22,14 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: var(--header-h); }
+
+/* スマホ・タブレットで、タップしたときに画面が勝手に拡大されないようにする
+   ・ダブルタップ（すばやく2回押す）での拡大を止める。2本指で広げる拡大はそのまま使える
+   ・iPhone は文字が16px未満の入力欄を押すと拡大するので、指で操作する端末では入力欄を16pxにそろえる */
+html { touch-action: manipulation; }
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
 body {
   margin: 0;
   background: var(--bg);
