@@ -256,8 +256,9 @@ p, h1, h2, h3 { margin: 0; }
   .hero-eyebrow { display: none; }
   .hero-flavor-name { margin-top: 0; font-size: clamp(21px, 6vw, 30px); }
   .hero-panel .recipe { margin-top: 8px; }
-  .hero-actions { margin-top: 14px; }
-  .hero-panel .recipe, .hero-actions { justify-content: center; }
+  /* 購入ボタンはいつも画面のまん中に。「もう一度見る」は横に並べず、その下に置く */
+  .hero-actions { margin-top: 14px; flex-direction: column; flex-wrap: nowrap; align-items: center; }
+  .hero-panel .recipe { justify-content: center; }
   .hero-actions .btn-primary { width: 100%; max-width: 340px; }
   .hero-actions .btn-ghost { min-height: 36px; padding: 0 16px; font-size: 12px; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
   .hero-dots { bottom: 14px; }
