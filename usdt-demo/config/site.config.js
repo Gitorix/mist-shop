@@ -45,7 +45,7 @@ window.MIST_CONFIG = {
     gatherSeconds: 2.0,
     // 粒子の細かさ（大きいほど細かいが重くなる。目安 24〜48）
     particleDetail: 36,
-    eyebrow: "BOTANICAL SERIES",
+    eyebrow: "FLAVOR", // フレーバー名の上の小さな文字（パソコン）。うしろに「3 / 7」のような番号が付きます。"" にすると出しません
     ctaLabel: "このフレーバーを購入する",
     replayLabel: "もう一度見る",
     scrollHint: "SCROLL",
@@ -71,6 +71,7 @@ window.MIST_CONFIG = {
   botanicals: {
     title: "13の素材",
     lead: "漢方発想の素材と、香りの素材。2つが出会って、ひとつのフレーバーになります。", // ※仮
+    hint: "小さな本体を押すと、その素材のフレーバーを選べます。", // "" にすると出しません
     kampoLabel: "漢方素材",
     flavorLabel: "フレーバー素材",
   },
@@ -81,11 +82,12 @@ window.MIST_CONFIG = {
     body:
       "MIST MINER ヘルスブレスは、甘草・枸杞・高麗人参・マカ・羅漢果といった" +
       "漢方発想の素材をフレーバーに取り入れたボタニカルシリーズです。", // ※仮
+    // icon: 見出しの上の小さな絵。zero（ゼロ）・flavors（フレーバーの色の点）・usb（充電）・app（アプリ）。書かなければ出しません
     points: [
-      { title: "ニコチン 0", text: "ニコチンを含みません。" },
-      { title: "7 FLAVORS", text: "気分とシーンで選べる7つの香り。" },
-      { title: "Type-C 充電", text: "USB Type-Cで充電できます。" },
-      { title: "MISTアプリ連携", text: "MISTアプリとつながる、DePIN体験。" },
+      { icon: "zero", title: "ニコチン 0", text: "ニコチンを含みません。" },
+      { icon: "flavors", title: "7 FLAVORS", text: "気分とシーンで選べる7つの香り。" },
+      { icon: "usb", title: "Type-C 充電", text: "USB Type-Cで充電できます。" },
+      { icon: "app", title: "MISTアプリ連携", text: "MISTアプリとつながる、DePIN体験。" },
     ],
     footnote: "※画像は開発中のイメージです。配合・仕様・表示内容は最終確認前です。アプリの対応状況・利用条件は販売店にご確認ください。",
   },
@@ -124,22 +126,24 @@ window.MIST_CONFIG = {
      nameEn      : 英字表記
      kind        : "kampo"（漢方素材）または "flavor"（フレーバー素材）
      image       : 背景透過の画像（余白を切り詰めたものがきれいに動きます）
+     thumb       : 上の画像を小さくしたもの（長いほうが360pxほど）。スマホや小さな表示ではこちらを使って軽くします。
+                   image を差し替えたら thumb も差し替えてください（書かなければ image を使います）
      note        : 一言説明
    ------------------------------------------------------------- */
   ingredients: {
-    licorice: { name: "甘草", nameEn: "LICORICE", kind: "kampo", image: "assets/images/ingredients/licorice.webp", note: "ほのかな甘みを持つ根。" },
-    goji: { name: "枸杞", nameEn: "GOJI", kind: "kampo", image: "assets/images/ingredients/goji.webp", note: "赤く小さな実。" },
-    ginseng: { name: "高麗人参", nameEn: "GINSENG", kind: "kampo", image: "assets/images/ingredients/ginseng.webp", note: "古くから親しまれてきた根。" },
-    maca: { name: "マカ", nameEn: "MACA", kind: "kampo", image: "assets/images/ingredients/maca.webp", note: "アンデス原産の根菜。" },
-    pepper: { name: "コショウ", nameEn: "BLACK PEPPER", kind: "kampo", image: "assets/images/ingredients/pepper.webp", note: "ぴりっとしたスパイス。" },
-    monkfruit: { name: "羅漢果", nameEn: "MONK FRUIT", kind: "kampo", image: "assets/images/ingredients/monkfruit.webp", note: "やさしい甘みの果実。" },
-    mint: { name: "ミント", nameEn: "MINT", kind: "flavor", image: "assets/images/ingredients/mint.webp", note: "すっきりとした清涼感。" },
-    greentea: { name: "グリーンティー", nameEn: "GREEN TEA", kind: "flavor", image: "assets/images/ingredients/greentea.webp", note: "茶葉のさわやかな香り。" },
-    aloe: { name: "アロエ", nameEn: "ALOE", kind: "flavor", image: "assets/images/ingredients/aloe.webp", note: "みずみずしい果肉。" },
-    grape: { name: "グレープ", nameEn: "GRAPE", kind: "flavor", image: "assets/images/ingredients/grape.webp", note: "芳醇な甘い香り。" },
-    lemon: { name: "レモン", nameEn: "LEMON", kind: "flavor", image: "assets/images/ingredients/lemon.webp", note: "爽やかな酸味の香り。" },
-    watermelon: { name: "ウォーターメロン", nameEn: "WATERMELON", kind: "flavor", image: "assets/images/ingredients/watermelon.webp", note: "みずみずしい甘さ。" },
-    peach: { name: "ピーチ", nameEn: "PEACH", kind: "flavor", image: "assets/images/ingredients/peach.webp", note: "やわらかな甘い香り。" },
+    licorice: { name: "甘草", nameEn: "LICORICE", kind: "kampo", image: "assets/images/ingredients/licorice.webp", thumb: "assets/images/ingredients/small/licorice.webp", note: "ほのかな甘みを持つ根。" },
+    goji: { name: "枸杞", nameEn: "GOJI", kind: "kampo", image: "assets/images/ingredients/goji.webp", thumb: "assets/images/ingredients/small/goji.webp", note: "赤く小さな実。" },
+    ginseng: { name: "高麗人参", nameEn: "GINSENG", kind: "kampo", image: "assets/images/ingredients/ginseng.webp", thumb: "assets/images/ingredients/small/ginseng.webp", note: "古くから親しまれてきた根。" },
+    maca: { name: "マカ", nameEn: "MACA", kind: "kampo", image: "assets/images/ingredients/maca.webp", thumb: "assets/images/ingredients/small/maca.webp", note: "アンデス原産の根菜。" },
+    pepper: { name: "コショウ", nameEn: "BLACK PEPPER", kind: "kampo", image: "assets/images/ingredients/pepper.webp", thumb: "assets/images/ingredients/small/pepper.webp", note: "ぴりっとしたスパイス。" },
+    monkfruit: { name: "羅漢果", nameEn: "MONK FRUIT", kind: "kampo", image: "assets/images/ingredients/monkfruit.webp", thumb: "assets/images/ingredients/small/monkfruit.webp", note: "やさしい甘みの果実。" },
+    mint: { name: "ミント", nameEn: "MINT", kind: "flavor", image: "assets/images/ingredients/mint.webp", thumb: "assets/images/ingredients/small/mint.webp", note: "すっきりとした清涼感。" },
+    greentea: { name: "グリーンティー", nameEn: "GREEN TEA", kind: "flavor", image: "assets/images/ingredients/greentea.webp", thumb: "assets/images/ingredients/small/greentea.webp", note: "茶葉のさわやかな香り。" },
+    aloe: { name: "アロエ", nameEn: "ALOE", kind: "flavor", image: "assets/images/ingredients/aloe.webp", thumb: "assets/images/ingredients/small/aloe.webp", note: "みずみずしい果肉。" },
+    grape: { name: "グレープ", nameEn: "GRAPE", kind: "flavor", image: "assets/images/ingredients/grape.webp", thumb: "assets/images/ingredients/small/grape.webp", note: "芳醇な甘い香り。" },
+    lemon: { name: "レモン", nameEn: "LEMON", kind: "flavor", image: "assets/images/ingredients/lemon.webp", thumb: "assets/images/ingredients/small/lemon.webp", note: "爽やかな酸味の香り。" },
+    watermelon: { name: "ウォーターメロン", nameEn: "WATERMELON", kind: "flavor", image: "assets/images/ingredients/watermelon.webp", thumb: "assets/images/ingredients/small/watermelon.webp", note: "みずみずしい甘さ。" },
+    peach: { name: "ピーチ", nameEn: "PEACH", kind: "flavor", image: "assets/images/ingredients/peach.webp", thumb: "assets/images/ingredients/small/peach.webp", note: "やわらかな甘い香り。" },
   },
 
   /* ---------- フレーバー一覧 ----------
@@ -263,7 +267,7 @@ window.MIST_CONFIG = {
     notes: [
       "20歳未満の方は使用しないでください。",
       "円決済は、公式ストア（別サイト）でのお手続きになります。", // ※仮
-      "USDT決済は、MetaMask・Trust Wallet・OKX Wallet などのウォレットをつないで支払います（BNB Smart Chain／BEP20。ガス代としてごく少しの BNB が必要です）。",
+      "USDT決済は、MetaMask・Trust Wallet・OKX Wallet などのウォレットをつないで支払います（BNB Smart Chain／BEP20。手数料としてごく少しの BNB が必要です）。",
     ],
   },
 

@@ -202,7 +202,7 @@
     var msg = String((err && (err.shortMessage || err.message)) || "");
     if (code === 4001 || code === "ACTION_REJECTED" || /reject|denied|cancel/i.test(msg)) return "ウォレットで取り消されました。もう一度押すとやり直せます。";
     if (code === -32002) return "ウォレットの画面に確認が出ています。ウォレットを開いて操作してください。";
-    if (/insufficient funds|gas/i.test(msg)) return "ガス代の BNB が足りないようです。少し（0.0005 BNB 程度）入れてからお試しください。";
+    if (/insufficient funds|gas/i.test(msg)) return "手数料（ガス代）の BNB が足りないようです。少し（0.0005 BNB 程度）入れてからお試しください。";
     return msg ? "うまくいきませんでした：" + msg : "うまくいきませんでした。もう一度お試しください。";
   }
 

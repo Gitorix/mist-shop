@@ -39,6 +39,7 @@
     var out = [];
     for (var i = 1; i < s.length; i++) {
       if ((s.codePointAt(i - 1) || 0) > 0xffff) continue; // 絵文字などの途中では区切らない
+      if (/りと$/.test(s.slice(0, i)) && /^し[たて]/.test(s.slice(i))) continue; // 「すっきりと｜した」のように、ひと続きの言葉は切らない
       var score = BASE +
         (M.UW1[s.substring(i - 3, i - 2)] || 0) + (M.UW2[s.substring(i - 2, i - 1)] || 0) +
         (M.UW3[s.substring(i - 1, i)] || 0) + (M.UW4[s.substring(i, i + 1)] || 0) +

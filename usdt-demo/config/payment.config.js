@@ -95,11 +95,20 @@ window.MIST_PAY_CONFIG = {
       short: "USDTで購入", // ボタンの文字
     },
     demoBanner: "デモサイトです。お金は動きません（ウォレットを接続しても送金はしません）。",
+    // ステップ1の「用意するもの」。icon は wallet（ウォレット）・usdt（USDT）・bnb（BNB）。items: [] にすると出しません
+    needs: {
+      title: "用意するもの",
+      items: [
+        { icon: "wallet", title: "ウォレット", text: "MetaMask など" },
+        { icon: "usdt", title: "USDT", text: "BNB Smart Chain のもの" },
+        { icon: "bnb", title: "BNB", text: "手数料に、ごく少し" },
+      ],
+    },
     completeTitle: "お支払いが完了しました",
     completeBody: "ご注文ありがとうございます。お支払いに使ったウォレットは、ご注文と結びつけて記録しました。発送の準備ができしだいご連絡します。", // ※仮
     notes: [
       "20歳未満の方は使用しないでください。",
-      "お支払いは BNB Smart Chain（BEP20）の USDT です。ガス代として、ごく少しの BNB がかかります。",
+      "お支払いは BNB Smart Chain（BEP20）の USDT です。手数料（ガス代）として、ごく少しの BNB がかかります。",
       "暗号資産の価格変動にかかわらず、表示の USDT 金額でのお支払いとなります。", // ※仮
       "返品・返金の条件は特定商取引法に基づく表記をご確認ください。", // ※仮
     ],

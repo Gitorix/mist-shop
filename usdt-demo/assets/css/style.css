@@ -20,6 +20,9 @@
   --header-h: 64px;
 }
 
+/* フレーバーの色を「色」として登録しておくと、切り替わるときにパッと変わらず、なめらかに染まる（古いブラウザでは今までどおり切り替わるだけ） */
+@property --flavor { syntax: "<color>"; inherits: true; initial-value: #b08a3e; }
+
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: var(--header-h); }
 
@@ -50,6 +53,12 @@ p, h1, h2, h3 { margin: 0; }
    1つの言葉が枠より長いときだけ、はみ出さないように途中で折り返します。 */
 .ph { word-break: keep-all; overflow-wrap: anywhere; text-wrap-style: pretty; } /* pretty：最後の行が1語だけにならないように */
 
+/* ---------- ページの移り変わり ----------
+   「USDTで購入」を押すと、選んだ本体がそのまま支払いページのご注文内容へ移る
+   （使うかどうかは各ページの <head> の @view-transition。対応していないブラウザでは、ふつうにページが切り替わるだけ） */
+::view-transition-group(chosen) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
+.roulette-item.is-top img { view-transition-name: chosen; }
+
 /* ---------- ボタン ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -63,7 +72,10 @@ p, h1, h2, h3 { margin: 0; }
   background: var(--ink); color: #fff;
   box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--flavor) 80%, #000);
 }
-.btn-primary:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--flavor) 55%, var(--ink)); }
+/* 浮き上がる動きはマウスのときだけ（スマホで押したあとに色が残らないように） */
+@media (hover: hover) {
+  .btn-primary:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--flavor) 55%, var(--ink)); }
+}
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn-ghost:hover { border-color: var(--ink); }
 .btn-small { min-height: 40px; padding: 0 16px; font-size: 13px; }
@@ -100,6 +112,7 @@ p, h1, h2, h3 { margin: 0; }
 .hero {
   position: relative;
   min-height: 100svh;
+  transition: --flavor 0.9s ease;
   padding: calc(var(--header-h) + 12px) clamp(16px, 5vw, 64px) 72px;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: center; gap: clamp(16px, 3vw, 48px);
@@ -130,7 +143,7 @@ p, h1, h2, h3 { margin: 0; }
   transition: opacity 0.5s, transform 0.5s;
 }
 .hero-panel.is-shown { opacity: 1; transform: none; pointer-events: auto; }
-.hero-eyebrow { font: 600 12px/1 var(--latin); letter-spacing: 0.28em; color: var(--gold); }
+.hero-eyebrow { font: 600 12px/1 var(--latin); letter-spacing: 0.28em; color: var(--gold-ink); }
 .hero-flavor-name { margin-top: 10px; font: 700 clamp(24px, 3vw, 36px)/1.3 var(--serif); }
 .hero-flavor-en { font: 600 12px/1.8 var(--latin); letter-spacing: 0.18em; color: color-mix(in srgb, var(--flavor) 70%, var(--ink)); }
 .hero-panel .recipe { margin-top: 12px; }
@@ -178,6 +191,10 @@ p, h1, h2, h3 { margin: 0; }
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 12%);
 }
+/* 香りの霧：吸い口から立ちのぼり、舞台の上の外側（スマホではキャッチコピーの後ろ）まで漂う。文字より後ろに描く */
+.stage-mist {
+  position: absolute; left: -12%; top: -26%; width: 124%; height: 126%; pointer-events: none; z-index: 3;
+}
 .stage-ring {
   position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
   border: 3px solid var(--flavor); opacity: 0; pointer-events: none;
@@ -200,7 +217,17 @@ p, h1, h2, h3 { margin: 0; }
   content: ""; position: absolute; inset: 10px; border-radius: 50%;
   background: var(--c); transition: inset 0.25s, box-shadow 0.25s;
 }
-.dot[aria-selected="true"]::after { inset: 6px; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--c); }
+.dot[aria-selected="true"]::after { inset: 8px; }
+/* 選ばれている点のまわりの輪。自動で次へ移るまでの残り時間に合わせて満ちていく */
+@property --hold { syntax: "<number>"; inherits: false; initial-value: 1; }
+.dot[aria-selected="true"]::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%; --hold: 1;
+  background: conic-gradient(var(--c) calc(var(--hold) * 1turn), color-mix(in srgb, var(--c) 24%, transparent) 0);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+.is-counting .dot[aria-selected="true"]::before { animation: hold var(--hold-time, 4.5s) linear both; }
+@keyframes hold { from { --hold: 0; } to { --hold: 1; } }
 .scroll-hint {
   position: absolute; right: clamp(12px, 3vw, 36px); bottom: 38px;
   font: 600 10px/1 var(--latin); letter-spacing: 0.3em; color: var(--ink-soft);
@@ -218,6 +245,8 @@ p, h1, h2, h3 { margin: 0; }
       linear-gradient(180deg, var(--bg-soft), var(--bg));
   }
   .hero-copy { display: contents; } /* 中身を .hero の直接の子として並べ替える */
+  .hero-series, .hero-tagline { position: relative; z-index: 2; } /* 霧はこの後ろを通る */
+  .stage-mist { left: 0; top: -64%; width: 100%; height: 164%; }
   .hero-series { order: 1; margin-bottom: 8px; font-size: 10px; padding: 3px 12px; }
   .hero-tagline { order: 2; font-size: clamp(26px, 7.6vw, 40px); line-height: 1.25; }
   .hero-tagline-img { width: min(70vw, 300px); margin: 2px auto 0; }
@@ -240,13 +269,21 @@ p, h1, h2, h3 { margin: 0; }
 }
 
 /* ---------- 共通セクション ---------- */
-.section { padding: clamp(64px, 9vw, 120px) clamp(16px, 5vw, 64px); max-width: 1240px; margin: 0 auto; }
+/* 地の色を画面いっぱいに敷けるよう、中身の幅（最大1112px）は左右の余白で決める */
+.section { padding: clamp(64px, 9vw, 120px) max(clamp(16px, 5vw, 64px), calc(50% - 556px)); }
 .section-head { text-align: center; margin-bottom: clamp(28px, 4vw, 56px); }
-.section-en { font: 600 12px/1 var(--latin); letter-spacing: 0.32em; color: var(--gold); }
+.section-en { font: 600 12px/1 var(--latin); letter-spacing: 0.32em; color: var(--gold-ink); }
 .section-title { margin-top: 14px; font: 700 clamp(26px, 3.6vw, 42px)/1.4 var(--serif); white-space: pre-line; }
 .section-lead { margin-top: 10px; color: var(--ink-soft); text-wrap: balance; }
 
 /* ---------- フレーバー一覧 ---------- */
+/* 選んだフレーバーの色に、区画ぜんたいがうっすら染まる */
+.lineup {
+  transition: --flavor 0.9s ease;
+  background: linear-gradient(180deg,
+    var(--bg), color-mix(in srgb, var(--flavor) 13%, var(--bg)) 34%,
+    color-mix(in srgb, var(--flavor) 11%, var(--bg)) 72%, var(--bg-soft));
+}
 .badge {
   position: absolute; top: 14px; left: 14px; z-index: 2; padding: 3px 10px; border-radius: 999px;
   background: var(--flavor); color: #fff; font: 700 10px/1.5 var(--latin); letter-spacing: 0.16em;
@@ -262,8 +299,12 @@ p, h1, h2, h3 { margin: 0; }
 .roulette-orbit {
   position: absolute; border-radius: 50%; pointer-events: none;
   border: 1px solid var(--gold-soft);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--flavor) 16%, transparent), transparent 78%);
-  transition: background 0.5s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bg-soft) 85%, transparent), transparent 88%);
+}
+/* てっぺんの本体から立つ霧（本体のすぐ後ろに描く） */
+.roulette-mist {
+  position: absolute; left: max(0px, calc(50% - 230px)); top: -84px; width: min(460px, 100%); height: calc(var(--center-top, 200px) + 84px);
+  z-index: 99; pointer-events: none;
 }
 .roulette-item {
   position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; cursor: pointer;
@@ -281,9 +322,11 @@ p, h1, h2, h3 { margin: 0; }
   position: absolute; left: 50%; top: 100%; margin-top: 6px;
   transform: translateX(-50%) scale(calc(1 / var(--s, 1))); transform-origin: 50% 0;
   width: max-content; max-width: 8.5em; text-align: center; text-wrap: balance;
-  font: 700 13px/1.35 var(--serif); color: var(--ink); pointer-events: none;
+  font: 700 13px/1.35 var(--serif); color: var(--ink); pointer-events: none; opacity: var(--lo, 1);
   text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg);
 }
+/* スマホで、てっぺんの両どなりの名前は本体の上に出す（下には中央の説明があるため） */
+.roulette-item.is-up .roulette-label { top: auto; bottom: 100%; margin: 0 0 6px; transform-origin: 50% 100%; }
 /* てっぺんの名前は、すぐ下の中央に大きく出ているので重ねない */
 .roulette-item.is-top .roulette-label { opacity: 0; }
 .roulette-item:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 12px; }
@@ -306,6 +349,11 @@ p, h1, h2, h3 { margin: 0; }
 .roulette-current::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
 .roulette-current:empty { display: none; }
 .roulette-en { font: 600 11px/1.6 var(--latin); letter-spacing: 0.18em; color: color-mix(in srgb, var(--flavor) 70%, var(--ink)); }
+/* フレーバー色の小さな文字と「選択中」：色あいはそのまま、明るい色（レモン・ミント・ピーチなど）だけ読める濃さまで落とす */
+@supports (color: oklch(from red l c h)) {
+  .hero-flavor-en, .roulette-en { color: oklch(from var(--flavor) min(l, 0.47) c h); }
+  .roulette-current { background: oklch(from var(--flavor) min(l, 0.55) c h); }
+}
 .roulette-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
 .roulette-center .recipe { justify-content: center; margin-top: 6px; }
 .roulette-price { font: 600 20px/1.4 var(--latin); }
@@ -319,59 +367,105 @@ p, h1, h2, h3 { margin: 0; }
 .roulette-arrow:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 760px) {
   .roulette { --item-h: clamp(84px, 25vw, 110px); }
-  /* 縦長の楕円にして、名前どうし・名前と本体が重ならない間隔をとる */
-  .roulette-wheel { height: clamp(560px, 158vw, 680px); }
-  .roulette-label { font-size: 11px; max-width: none; line-height: 1.3; }
+  /* 並べ方と全体の高さは roulette.js が決める：てっぺんに3つ、下に残りを並べ、その間に説明をまるごと収める */
+  .roulette-label { font-size: clamp(9.5px, 2.8vw, 11px); max-width: none; line-height: 1.3; }
   .roulette-label .name-part { display: block; }
-  /* 中央の説明（名前・価格・ボタン）も、パソコンと同じくルーレットの内側（てっぺんの本体のすぐ下）に置く。
-     重なり順は 99：てっぺんの本体（100）より下、ほかの本体より上 */
+  /* 輪の線は、文字のうしろを通らないよう上と下の弧だけを見せる */
+  .roulette-orbit {
+    border-radius: 50% / 13%; background: none;
+    -webkit-mask-image: linear-gradient(#000 4%, transparent 24%, transparent 78%, #000 97%);
+    mask-image: linear-gradient(#000 4%, transparent 24%, transparent 78%, #000 97%);
+  }
   .roulette-center {
-    width: min(340px, calc(100% + 8px)); padding: 12px 10px 14px; z-index: 99;
+    width: min(350px, calc(100% + 8px)); z-index: 99;
     touch-action: pan-y; /* 縦はページのスクロール、横のスワイプはルーレットを回す */
   }
-  /* その下地：ルーレットのような縦長の楕円に、フレーバーの色を少し混ぜた生成りのグラデーション。
-     中心は濃く、縁に行くほど薄くなる（すりガラスのぼかしも同じように薄れる）。
-     てっぺんの本体には重ならず、後ろのほかの本体は縁に近いほどはっきり見える */
-  .roulette-center::before {
-    content: ""; position: absolute; inset: -34% -6%; z-index: -1; border-radius: 50%; pointer-events: none;
-    background: color-mix(in srgb, color-mix(in srgb, var(--flavor) 12%, var(--bg)) 92%, transparent);
-    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-    -webkit-mask-image: radial-gradient(closest-side, #000 50%, rgba(0, 0, 0, 0.6) 76%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 50%, rgba(0, 0, 0, 0.6) 76%, transparent 100%);
-  }
-  /* てっぺん付近を通る本体の名前は、回っている途中も中央の名前と重ならないよう消す（--o は roulette.js が設定） */
-  .roulette-label { opacity: clamp(0, calc((0.955 - var(--o, 0)) / 0.045), 1); }
-  /* 縁の薄いところで後ろの本体に重なっても読めるよう、文字のまわりをほんのり生成りにする */
-  .roulette-name, .roulette-en, .roulette-desc, .roulette-price { text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg); }
   .roulette-desc { font-size: 13px; }
   .roulette-actions { flex-wrap: wrap; gap: 6px; }
   .roulette-arrow { width: 36px; height: 36px; font-size: 20px; }
 }
 
 /* ---------- 素材紹介 ---------- */
+.botanicals { background: var(--bg-soft); }
 .botanical-groups { display: grid; gap: clamp(28px, 4vw, 48px); }
 .botanical-label {
   display: flex; align-items: center; gap: 16px; margin: 0 0 18px;
-  font: 700 18px/1.4 var(--serif); color: var(--gold);
+  font: 700 18px/1.4 var(--serif); color: var(--gold-ink);
 }
 .botanical-label::after { content: ""; flex: 1; height: 1px; background: var(--gold-soft); }
-.botanical-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 18px 14px; }
+.botanical-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 18px 14px; }
 .botanical { text-align: center; }
 .botanical-fig { height: 132px; display: grid; place-items: center; }
 .botanical-fig img { max-height: 124px; width: auto; max-width: 92%; filter: drop-shadow(0 8px 10px rgba(20, 28, 58, 0.16)); transition: transform 0.35s; }
 .botanical:hover .botanical-fig img { transform: translateY(-6px) rotate(-4deg); }
 .botanical-name { margin-top: 8px; font: 700 16px/1.4 var(--serif); }
-.botanical-en { font: 600 10px/1.6 var(--latin); letter-spacing: 0.18em; color: var(--gold); }
+.botanical-en { font: 600 10px/1.6 var(--latin); letter-spacing: 0.18em; color: var(--gold-ink); }
 .botanical-note { margin-top: 2px; font-size: 12px; color: var(--ink-soft); line-height: 1.5; text-wrap: balance; }
+/* その素材を使ったフレーバーの本体。押すと、ルーレットでそのフレーバーが選ばれる */
+.botanical-in { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+.in-flavor {
+  position: relative; width: 48px; height: 58px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
+}
+.in-flavor::before {
+  content: ""; position: absolute; inset: 14px 2px 4px; border-radius: 12px;
+  background: color-mix(in srgb, var(--flavor) 16%, var(--bg-soft)); transition: background 0.25s;
+}
+.in-flavor img { position: relative; height: 46px; width: auto; transition: transform 0.25s; filter: drop-shadow(0 3px 4px rgba(20, 28, 58, 0.18)); }
+.in-flavor:hover::before { background: color-mix(in srgb, var(--flavor) 34%, var(--bg-soft)); }
+.in-flavor:hover img { transform: translateY(-4px); }
+.in-flavor:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.botanicals-hint { margin-top: 6px; font-size: 13px; color: var(--gold-ink); text-wrap: balance; }
 
-/* ---------- コンセプト ---------- */
-.concept { text-align: center; }
-.concept-body { max-width: 40em; margin: 0 auto; color: var(--ink-soft); text-wrap: pretty; }
-.concept-points { margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.point { padding: 26px 18px; border-top: 2px solid var(--gold); background: var(--bg-soft); }
-.point-title { font: 700 20px/1.4 var(--serif); }
-.point-text { margin-top: 6px; font-size: 14px; color: var(--ink-soft); }
-.footnote { margin-top: 28px; font-size: 12px; color: var(--ink-soft); }
+/* ---------- コンセプト ----------
+   紺の夜に、選んだフレーバーの本体が霧の中に立つ。まわりに4つの特長を置く */
+.concept {
+  --on: #f6efdf; --on-soft: #c3c6da; /* 紺の上の文字 */
+  --arc: clamp(22px, 4.4vw, 64px);
+  position: relative; z-index: 1; overflow: hidden; text-align: center; color: var(--on);
+  margin-top: calc(var(--arc) * -1); border-radius: 50% 50% 0 0 / var(--arc) var(--arc) 0 0; /* 上のふちは、ゆるい弧 */
+  background: radial-gradient(75% 46% at 50% 62%, color-mix(in srgb, var(--flavor) 34%, var(--ink)), transparent 72%), var(--ink);
+  transition: --flavor 0.9s ease;
+}
+.botanicals { padding-bottom: calc(clamp(64px, 9vw, 120px) + clamp(22px, 4.4vw, 64px)); } /* 弧の分だけ下を広げる */
+.concept .section-head { margin-bottom: clamp(14px, 2vw, 22px); }
+.concept .section-en { color: var(--gold-soft); }
+.concept-body { max-width: 40em; margin: 0 auto; color: var(--on-soft); text-wrap: pretty; }
+.concept-stage {
+  position: relative; margin-top: clamp(4px, 2vw, 20px);
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 420px) minmax(0, 1fr); align-items: center; column-gap: clamp(8px, 2vw, 32px);
+}
+.concept-figure { position: relative; grid-column: 2; grid-row: 1 / span 2; height: clamp(420px, 40vw, 520px); }
+.concept-product {
+  position: absolute; left: 50%; bottom: 13%; height: 66%; width: auto; max-width: none; transform: translateX(-50%);
+  filter: drop-shadow(0 0 46px color-mix(in srgb, var(--flavor) 62%, transparent));
+}
+/* 足もとの映りこみ */
+.concept-product.is-mirror { bottom: auto; top: 87.4%; transform: translateX(-50%) scaleY(-1); opacity: 0.32; filter: none;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 17%); mask-image: linear-gradient(to top, #000, transparent 17%); }
+.concept-mist { position: absolute; left: calc(50% - 50vw); top: -4%; width: 100vw; height: 122%; pointer-events: none; }
+.concept .section-head, .concept-body, .point, .footnote { position: relative; z-index: 1; } /* 文字はいつも霧の手前 */
+.concept-points { display: contents; }
+.point { padding: 6px 4px; }
+.point:nth-child(odd) { grid-column: 1; text-align: right; }
+.point:nth-child(even) { grid-column: 3; text-align: left; }
+.point:nth-child(-n + 2) { grid-row: 1; align-self: end; padding-bottom: clamp(20px, 3vw, 40px); }
+.point:nth-child(n + 3) { grid-row: 2; align-self: start; padding-top: clamp(20px, 3vw, 40px); }
+.point-icon { display: inline-block; width: 38px; height: 38px; color: var(--gold-soft); background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.point-title { margin-top: 6px; font: 700 clamp(18px, 1.8vw, 23px)/1.4 var(--serif); color: var(--on); }
+.point-text { margin-top: 4px; font-size: 14px; color: var(--on-soft); }
+.concept .term { color: var(--gold-soft); }
+.concept .term::after { background: var(--gold-soft); color: var(--ink); }
+.concept .term:hover { color: #fff; }
+.footnote { margin-top: 28px; font-size: 12px; color: var(--on-soft); }
+/* 特長のアイコン（site.config.js の concept.points の icon） */
+.point-icon[data-icon="zero"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cellipse cx='20' cy='20' rx='10.5' ry='14.5'/%3E%3Cpath d='M12.8 30.6 27.2 9.4'/%3E%3C/svg%3E"); }
+.point-icon[data-icon="usb"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='11' y='4.5' width='18' height='12' rx='5.2'/%3E%3Cpath d='M15.5 10.5h9'/%3E%3Cpath d='M8.8 16.5h22.4v8.2a5 5 0 0 1-5 5H13.8a5 5 0 0 1-5-5ZM20 29.7v6.5'/%3E%3C/svg%3E"); }
+.point-icon[data-icon="app"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='4.5' width='17' height='31' rx='4'/%3E%3Cpath d='M13 31h4'/%3E%3Cpath d='M28 14.5a8 8 0 0 1 0 11M31.6 11a13 13 0 0 1 0 18'/%3E%3C/svg%3E"); }
+/* 7つのフレーバーは、ほんとうの7色の点で */
+.point-icon[data-icon="flavors"] { width: 62px; background: none; -webkit-mask: none; mask: none; position: relative; }
+.point-icon[data-icon="flavors"] i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(246, 239, 223, 0.35); }
 
 /* ---------- ことばの説明（「DePIN」などを押すと開く） ---------- */
 .term {
@@ -475,7 +569,7 @@ p, h1, h2, h3 { margin: 0; }
   box-shadow: 0 8px 18px -10px var(--pc); transition: transform 0.2s, box-shadow 0.2s;
 }
 .pay-chip.is-usdt { --pc: var(--pay-usdt); }
-.pay-chip:hover { transform: translateY(-2px); }
+@media (hover: hover) { .pay-chip:hover { transform: translateY(-2px); } }
 .pay-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .pay-chip-mark {
   width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
@@ -496,15 +590,25 @@ p, h1, h2, h3 { margin: 0; }
 .lineup-notes li::before { content: "※"; }
 /* ---------- フッター ---------- */
 .site-footer { padding: 40px 16px 48px; text-align: center; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft); }
+/* 商品ページでは、コンセプトの紺からそのまま続ける */
+.concept-after { border-top-color: rgba(246, 239, 223, 0.16); background: var(--ink); color: #c3c6da; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-bottom: 16px; }
 .copyright { font-family: var(--latin); letter-spacing: 0.08em; }
 
 /* ---------- 年齢確認 ---------- */
+/* 7つのフレーバーの色の霧が流れる明るい画面。「はい」で、霧が晴れるようにトップが現れる */
 .age-gate {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(20, 28, 58, 0.72); backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, var(--bg-soft), var(--bg));
 }
-.age-box { width: min(420px, 100%); padding: 36px 28px; border-radius: 24px; background: var(--bg-soft); text-align: center; }
+.age-mist { position: absolute; inset: 0; width: 100%; height: 100%; }
+.age-box {
+  position: relative; width: min(420px, 100%); padding: 36px 28px; border-radius: 24px; text-align: center;
+  background: color-mix(in srgb, var(--bg-soft) 90%, transparent); border: 1px solid #fff;
+  box-shadow: 0 30px 80px -34px rgba(20, 28, 58, 0.5);
+}
+.age-gate.is-leaving { opacity: 0; pointer-events: none; transition: opacity 0.65s ease; }
+.age-gate.is-leaving .age-box { transform: translateY(-8px) scale(0.985); transition: transform 0.65s ease; }
 .age-brand { font: 800 22px/1 var(--latin); }
 .age-message { margin: 18px 0 24px; white-space: pre-line; font-family: var(--serif); font-weight: 500; }
 .age-actions { display: flex; gap: 12px; justify-content: center; }
@@ -521,18 +625,16 @@ p, h1, h2, h3 { margin: 0; }
   .section-title { font-size: 24px; }
   .section-lead, .concept-body { font-size: 14px; }
   /* 素材は3列で、ひと目で見渡せるように */
-  .botanical-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; }
-  .botanical-fig { height: 92px; }
-  .botanical-fig img { max-height: 88px; }
+  .botanical-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 8px; }
+  .botanical { width: calc((100% - 16px) / 3); }
+  .botanical-fig { height: 88px; }
+  .botanical-fig img { max-height: 84px; }
   .botanical-name { font-size: min(14px, 3.4vw); margin-top: 4px; } /* 「ウォーターメロン」が1行に入る大きさ */
-  .botanical-en { font-size: 8.5px; letter-spacing: 0.12em; }
-  .botanical-note { display: none; }
+  .botanical-en, .botanical-note { display: none; }
+  .botanical-in { margin-top: 0; }
+  .in-flavor { height: 54px; }
+  .in-flavor img { height: 42px; }
   .botanical-label { font-size: 16px; margin-bottom: 12px; }
-  /* 特長は2列 */
-  .concept-points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
-  .point { padding: 18px 10px; }
-  .point-title { font-size: 16px; }
-  .point-text { font-size: 12px; line-height: 1.6; }
   .footnote { font-size: 11px; text-align: left; }
   .recipe { gap: 6px 8px; }
   .recipe-unit { gap: 8px; }
@@ -557,6 +659,16 @@ p, h1, h2, h3 { margin: 0; }
 }
 .age-message, .point-text, .roulette-desc, .footnote { text-wrap: pretty; }
 .age-message { text-wrap: balance; }
+/* コンセプト：狭い画面では、本体を上に、特長を2列でその下に */
+@media (max-width: 760px) {
+  .concept-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .concept-figure { grid-column: 1 / -1; grid-row: 1; height: 300px; }
+  .concept-mist { top: -12px; height: 370px; }
+  .point:nth-child(n) { grid-column: auto; grid-row: auto; align-self: start; text-align: center; padding: 12px 2px; }
+  .point-icon { width: 32px; height: 32px; }
+  .point-title { margin-top: 2px; font-size: 16px; }
+  .point-text { font-size: 12.5px; line-height: 1.65; }
+}
 /* 幅の狭いスマホ（iPhone SE など） */
 @media (max-width: 360px) {
   .hero-stage { height: 38svh; }

@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USDTでお支払い | MIST MINER</title>
+<!-- 商品ページから本体がそのまま移ってくるように、中身がそろってから最初の表示をする -->
+<link rel="expect" href="#pageReady" blocking="render">
 <meta name="robots" content="noindex">
+<!-- ページの移り変わり（選んだ本体が次のページへ移る）。読み込みのいちばん最初に決めるものなので、ここに直接書く。くわしくは style.css -->
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<script>addEventListener("pagereveal", function (e) { var v = e.viewTransition; if (v) { v.ready.catch(function () {}); v.finished.catch(function () {}); } });</script>
+<meta name="theme-color" content="#f8f2e4">
+<link rel="icon" href="assets/images/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
@@ -33,9 +41,11 @@
     <!-- ご注文内容 -->
     <aside class="co-summary" aria-label="ご注文内容">
       <details class="sum-box" id="sumDetails" open>
+        <!-- スマホでは、はじめは1行にたたんでおく（写真・名前・合計）。押すと数量と内訳が開く -->
         <summary class="sum-head">
-          <span>ご注文内容</span>
-          <span class="sum-total-mini" id="sumTotalMini"></span>
+          <span class="sum-mini-fig" id="sumMiniFig" aria-hidden="true"></span>
+          <span class="sum-label"><span class="sum-title">ご注文内容</span><span class="sum-mini-name" id="sumMiniName"></span></span>
+          <span class="sum-side"><span class="sum-total-mini" id="sumTotalMini"></span><span class="sum-more">数量・内訳</span></span>
         </summary>
         <ul class="sum-items" id="sumItems"></ul>
         <dl class="sum-rows">
@@ -55,14 +65,25 @@
         <p class="step-done-text" id="step1Done"></p>
         <div class="step-body">
           <div id="walletPick">
-            <p class="step-lead">支払いに使うウォレットを選んでください。接続したウォレットは、ご注文と結びつけて記録されます。</p>
+            <p class="step-lead">支払うウォレットを選んでください。アドレスは、ご注文と一緒に記録されます。</p>
+            <!-- 用意するもの（絵と短い言葉）。文言は payment.config.js の text.needs -->
+            <div class="needs" id="needs" hidden>
+              <p class="needs-title" id="needsTitle"></p>
+              <ul class="needs-list" id="needsList"></ul>
+            </div>
+            <!-- デモ用ウォレット（mode: "demo" のときだけ） -->
+            <div class="demo-try" id="demoTry" hidden>
+              <button class="btn btn-demo btn-wide" id="demoWalletBtn" type="button" hidden>デモ用ウォレットで試す</button>
+              <p class="demo-try-note">何も用意しなくても、最後まで試せます。</p>
+              <p class="or-line"><span>お持ちのウォレットを使うなら</span></p>
+            </div>
             <p class="wl-searching" id="walletSearching">ウォレットを探しています…</p>
             <div class="wallets" id="walletList"></div>
+            <p class="step-tip" id="walletTip" hidden>押すと、ウォレットに確認の画面が出ます。「接続」や「切り替え」を承認してください。ここでは、お金は動きません。</p>
             <div class="nowallet" id="noWallet" hidden>
               <p id="noWalletText"></p>
               <div class="wallets" id="appLinks"></div>
             </div>
-            <button class="btn btn-demo btn-wide" id="demoWalletBtn" type="button" hidden>デモ用ウォレットで試す</button>
           </div>
 
           <div id="walletOn" hidden>
@@ -76,9 +97,9 @@
             </div>
             <dl class="bal">
               <div><dt>USDT 残高</dt><dd id="wUsdt">—</dd></div>
-              <div><dt>BNB（ガス代）</dt><dd id="wBnb">—</dd></div>
+              <div><dt>BNB（手数料用）</dt><dd id="wBnb">—</dd></div>
             </dl>
-            <p class="notice" id="wWarn" hidden></p>
+            <div class="notice" id="wWarn" hidden></div>
             <button class="btn btn-ghost btn-wide" id="switchNet" type="button" hidden></button>
             <button class="btn btn-primary btn-wide" id="toShip" type="button">このウォレットで進む</button>
             <p class="center-link"><button class="link-btn" id="changeWallet" type="button">別のウォレットを選ぶ</button></p>
@@ -116,6 +137,8 @@
         <div class="step-body">
           <p class="step-lead">内容を確かめて、支払うボタンを押してください。ウォレットに確認の画面が出ます。</p>
           <dl class="review" id="review"></dl>
+          <!-- ウォレットの確認画面で見くらべるところ（金額と、送金先の最初と最後） -->
+          <div class="pay-check" id="payCheck"></div>
           <ul class="warn" id="payNotes"></ul>
           <p class="pay-status" id="payStatus" hidden><span class="dot" aria-hidden="true"></span><span id="payStatusText"></span></p>
           <p class="form-error" id="err3" hidden></p>
@@ -125,7 +148,12 @@
 
       <!-- 完了 -->
       <section class="done" id="done" hidden>
-        <div class="done-mark" id="doneMark" aria-hidden="true">✓</div>
+        <!-- 買ったフレーバーの本体から、香りの霧が立つ -->
+        <div class="done-hero" aria-hidden="true">
+          <canvas class="done-mist" id="doneMist"></canvas>
+          <img class="done-product" id="doneProduct" alt="">
+          <div class="done-mark" id="doneMark">✓</div>
+        </div>
         <h2 class="done-title" id="doneTitle"></h2>
         <p class="done-body" id="doneBody"></p>
         <dl class="done-rows" id="doneRows"></dl>
@@ -145,6 +173,7 @@
 
 <!-- 年齢確認 -->
 <div class="age-gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageMessage">
+  <canvas class="age-mist" id="ageMist" aria-hidden="true"></canvas>
   <div class="age-box">
     <p class="age-brand" id="ageBrand"></p>
     <p class="age-message" id="ageMessage"></p>
@@ -159,10 +188,12 @@
 
 <script src="config/site.config.js"></script>
 <script src="config/payment.config.js"></script>
+<script src="assets/js/mist.js"></script>
 <script src="assets/js/wallet.js"></script>
 <script src="assets/js/store.js"></script>
 <script src="assets/js/checkout.js"></script>
 <!-- 日本語を文節の切れ目で改行させる（「7｜つの香り」のような改行を防ぐ）。いちばん最後に読み込みます -->
 <script src="assets/js/phrase.js"></script>
+<i id="pageReady" hidden></i>
 </body>
 </html>

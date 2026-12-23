@@ -103,13 +103,18 @@
     $("footerLinks").appendChild(li);
   });
   (T.notes || []).forEach(function (n) { $("coNotes").appendChild(el("li", null, n)); });
-  $("sumNet").textContent = netLabel() + " の USDT でお支払い";
+  $("sumNet").textContent = netLabel() + "の USDT でお支払い";
   if (DEMO) {
-    $("demoBannerText").textContent = T.demoBanner || "デモサイトです。お金は動きません。";
+    // （）の中の補足は、スマホでは出さない（1行におさめて、手続きの場所を広くとる）
+    (T.demoBanner || "デモサイトです。お金は動きません。").split(/(（[^）]*）)/).forEach(function (t) {
+      if (t) $("demoBannerText").appendChild(el("span", t.charAt(0) === "（" ? "banner-more" : null, t));
+    });
     $("demoBanner").hidden = false;
   }
 
   /* ---------- ご注文内容 ---------- */
+  // スマホでは1行にたたんでおき、ウォレットの接続がはじめの画面に見えるようにする
+  if (window.matchMedia && window.matchMedia("(max-width: 860px)").matches) $("sumDetails").removeAttribute("open");
   function canEditQty() { return !state.done && !state.paying && state.step < 3; }
   function renderSummary() {
     var f = state.item, o = state.order;
@@ -141,6 +146,12 @@
     li.appendChild(info);
     li.appendChild(el("p", "sum-line", usdt(subtotalCents())));
     ul.appendChild(li);
+    if (!$("sumMiniFig").firstChild && f.productImage) { var mi = el("img"); mi.src = f.productImage; mi.alt = ""; $("sumMiniFig").appendChild(mi); }
+    // 狭いときは「高麗人参｜ウォーターメロン ×1」で折り返す（×1 だけが次の行に残らないように）
+    var mini = nameEl("span", null, f);
+    mini.lastChild.textContent += "\u00a0×" + state.qty;
+    $("sumMiniName").textContent = "";
+    $("sumMiniName").appendChild(mini);
     $("sumSubtotal").textContent = usdt(subtotalCents());
     $("sumShipping").textContent = shippingCents() ? usdt(shippingCents()) : "無料";
     // 注文を作ったあとは、ショップ（Apps Script）が決めた請求額を表示する
@@ -174,6 +185,21 @@
   });
 
   /* ---------- 1. ウォレット ---------- */
+  (function () {
+    var N = T.needs || {};
+    if (!N.items || !N.items.length) return;
+    $("needsTitle").textContent = N.title || "用意するもの";
+    N.items.forEach(function (n) {
+      var li = el("li", "need"), ic = el("span", "need-icon");
+      ic.setAttribute("data-icon", n.icon || "");
+      ic.setAttribute("aria-hidden", "true");
+      li.appendChild(ic);
+      li.appendChild(el("b", "need-title", n.title));
+      li.appendChild(el("span", "need-text", n.text || ""));
+      $("needsList").appendChild(li);
+    });
+    $("needs").hidden = false;
+  })();
   function iconHtml(icon, name) {
     return icon
       ? '<img class="wicon" src="' + esc(icon) + '" alt="">'
@@ -192,7 +218,9 @@
     $("walletSearching").hidden = false;
     $("walletList").innerHTML = "";
     $("noWallet").hidden = true;
+    $("walletTip").hidden = true;
     $("demoWalletBtn").hidden = !DEMO;
+    $("demoTry").hidden = !DEMO;
     W.discover().then(function (list) {
       $("walletSearching").hidden = true;
       $("walletList").innerHTML = list.map(function (w, i) {
@@ -202,13 +230,14 @@
       Array.prototype.forEach.call($("walletList").children, function (b) {
         b.onclick = function () { useWallet(list[Number(b.getAttribute("data-i"))], b); };
       });
+      $("walletTip").hidden = !list.length; // 押す前に、何が起こるかを知らせておく
       if (!list.length) renderNoWallet();
     });
   }
   function renderNoWallet() {
     var text, html = "";
     if (MOBILE) {
-      text = "スマホでは、ウォレットのアプリの中でこのページを開くと接続できます。";
+      text = "お使いのウォレットのアプリを選んでください。アプリの中でこのページがもう一度開き、そこで接続できます。";
       if (EMBEDDED) {
         text += "（アプリで開くボタンは、公開したサイトで表示されます）";
       } else {
@@ -224,7 +253,6 @@
       html = '<a class="wallet-btn" href="https://metamask.io/download/" target="_blank" rel="noopener">' + iconHtml("", "MetaMask") +
         '<span class="wn">MetaMask を入れる</span><span class="go">公式サイト</span></a>';
     }
-    if (DEMO) text += " デモ用ウォレットなら、何も用意しなくても試せます。";
     $("noWalletText").textContent = text;
     $("appLinks").innerHTML = html;
     $("noWallet").hidden = false;
@@ -279,6 +307,10 @@
       showErr("err1", W.explain(err));
     }).then(function () { if (btn) btn.classList.remove("busy"); });
   }
+  // ウォレットに USDT や BNB を入れてこのページに戻ってきたら、残高を見直す
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && state.address && state.step === 1 && !state.isDemoWallet) refreshWallet();
+  });
   function useDemoWallet() {
     useWallet({ name: C.demoWallet.name, icon: "", provider: W.demoProvider() }, $("demoWalletBtn"));
   }
@@ -301,10 +333,11 @@
     $("step1Done").innerHTML = esc(state.walletName) + '<span class="mono">' + esc(short(state.address)) + "</span>";
     $("wUsdt").textContent = "—";
     $("wBnb").textContent = "—";
+    markShort(false, false);
     setWalletWarn("");
     $("toShip").disabled = !ok;
     if (!ok) {
-      setWalletWarn("お支払いは " + netLabel() + " の USDT で行います。下のボタンで切り替えてください。");
+      setWalletWarn("お支払いは " + netLabel() + "の USDT で行います。下のボタンで切り替えてください。");
       return;
     }
     var addr = state.address;
@@ -315,16 +348,29 @@
       $("wBnb").textContent = units(b.bnb, 18, 4) + " BNB";
       var need = W.centsToUnits(totalCents());
       var msgs = [];
-      if (b.usdt < need) msgs.push("USDT が足りません（必要 " + usdt(totalCents()) + "）。");
-      if (b.bnb === 0n) msgs.push("ガス代として、ごく少しの BNB が必要です（目安 0.0005 BNB）。");
-      if (msgs.length && DEMO) msgs.push("デモなので、このまま進めます。");
-      setWalletWarn(msgs.join(""));
-      $("toShip").disabled = !DEMO && msgs.length > 0;
+      if (b.usdt < need) msgs.push("USDT が足りません（必要 " + usdt(totalCents()) + "）。" + netLabel() + "の USDT をこのウォレットに入れてください。ほかのネットワークの USDT は使えません。");
+      if (b.bnb === 0n) msgs.push("手数料用の BNB がありません。ごく少しで足ります（目安 0.0005 BNB）。");
+      markShort(b.usdt < need, b.bnb === 0n);
+      var stop = !DEMO && msgs.length > 0;
+      if (msgs.length) msgs.push(DEMO ? "デモなので、このまま進めます。" : "入れたあと、このページに戻ると進めます。");
+      setWalletWarn(msgs);
+      $("toShip").disabled = stop;
     }).catch(function () {
       setWalletWarn("残高を読み取れませんでした。このまま進めます。");
     });
   }
-  function setWalletWarn(t) { $("wWarn").textContent = t; $("wWarn").hidden = !t; }
+  // お知らせ（文、または文の配列＝1つずつ段落にする）
+  function setWalletWarn(t) {
+    var list = [].concat(t || []).filter(Boolean);
+    $("wWarn").textContent = "";
+    list.forEach(function (x) { $("wWarn").appendChild(el("p", null, x)); });
+    $("wWarn").hidden = !list.length;
+  }
+  // 足りないほうの残高に印をつける
+  function markShort(u, b) {
+    $("wUsdt").parentNode.classList.toggle("is-short", u);
+    $("wBnb").parentNode.classList.toggle("is-short", b);
+  }
 
   /* ---------- 2. お届け先 ---------- */
   var CK = C.checkout || {};
@@ -730,21 +776,28 @@
   }
 
   /* ---------- 3. お支払い ---------- */
+  // アドレスは、見くらべやすいように最初の6文字と最後の4文字を濃くする
+  function addrHtml(a) {
+    a = String(a || "");
+    return '<span class="mono addr"><b>' + esc(a.slice(0, 6)) + "</b>" + esc(a.slice(6, -4)) + "<b>" + esc(a.slice(-4)) + "</b></span>";
+  }
   function renderReview() {
     var o = state.order, c = state.customer, f = state.item;
     var rows = [
       ["注文番号", esc(o.id)],
       ["ご注文", esc(f.name + " ×" + state.qty)],
       ["お支払い額", '<b class="amount">' + esc(usdt(o.amountCents)) + "</b>"],
-      ["支払いウォレット", esc(state.walletName) + '<span class="mono">' + esc(state.address) + "</span>"],
-      ["送金先", '<span class="mono">' + esc(o.address) + "</span><small>" + esc(SHOP) + " の受取アドレス</small>"],
+      ["支払いウォレット", esc(state.walletName) + addrHtml(state.address)],
+      ["送金先", addrHtml(o.address) + "<small>" + esc(SHOP) + " の受取アドレス</small>"],
       ["ネットワーク", esc(netLabel())],
       ["お届け先", esc(c.name) + " 様<small>〒" + esc(c.postal) + " " + esc(c.address) + "</small>"],
     ];
     $("review").innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("");
+    $("payCheck").innerHTML = '<p class="pay-check-title">ウォレットの画面で、次を見くらべて承認してください</p>' +
+      '<ul><li><span class="ck" aria-hidden="true"></span><span class="ck-k">金額</span><b>' + esc(usdt(o.amountCents)) + "</b></li>" +
+      '<li><span class="ck" aria-hidden="true"></span><span class="ck-k">送金先</span><b class="mono">' + esc(short(o.address)) + "</b></li></ul>";
     var notes = [
-      "ウォレットの確認画面で、金額（" + usdt(o.amountCents) + "）と送金先が合っているか確かめてから承認してください。",
-      "ガス代として、ごく少しの BNB がかかります。",
+      "手数料（ガス代）として、ごく少しの BNB がかかります。",
       "このウォレットのアドレスは、お名前・お届け先と一緒にご注文に記録されます。",
     ];
     if (o.amountCents !== totalCents()) notes.unshift("お支払い額がサイトの表示（" + usdt(totalCents()) + "）と違います。ショップの設定をご確認ください。");
@@ -791,7 +844,7 @@
       return W.balances(p, state.address).then(function (b) {
         if (b.usdt < amount) throw userError("USDT が足りません（必要 " + usdt(o.amountCents) + "・残高 " + units(b.usdt, C.usdt.decimals, 2) + " USDT）。");
         return W.gasCost(p, state.address, o.address, amount).then(function (gas) {
-          if (gas != null && b.bnb < gas) throw userError("ガス代の BNB が足りません（必要 約 " + units(gas, 18, 6) + " BNB）。");
+          if (gas != null && b.bnb < gas) throw userError("手数料（ガス代）の BNB が足りません（必要 約 " + units(gas, 18, 6) + " BNB）。");
         });
       });
     }).then(function () {
@@ -811,7 +864,7 @@
       });
     }).then(function (rc) {
       if (rc && rc.status !== "0x1") {
-        throw userError("送金が失敗しました。USDT は送られていません。残高とガス代の BNB を確かめて、もう一度お試しください。");
+        throw userError("送金が失敗しました。USDT は送られていません。残高と手数料用の BNB を確かめて、もう一度お試しください。");
       }
       o.status = "paid";
       if (DEMO) {
@@ -856,6 +909,7 @@
     [1, 2, 3].forEach(function (k) { $("step" + k).hidden = true; });
     $("doneMark").className = "done-mark" + (confirmed ? "" : " wait");
     $("doneMark").textContent = confirmed ? "✓" : "…";
+    $("doneProduct").src = f.productImage || "";
     $("doneTitle").textContent = confirmed ? (T.completeTitle || "お支払いが完了しました") : "送金を受け付けました";
     $("doneBody").textContent = confirmed
       ? (T.completeBody || "ご注文ありがとうございます。発送の準備ができしだいご連絡します。")
@@ -869,13 +923,32 @@
       ["お支払い額", esc(usdt(o.amountCents))],
       ["お届け先", esc(c.name) + " 様<small>〒" + esc(c.postal) + " " + esc(c.address) + "</small>"],
       ["支払いウォレット", esc(state.walletName) + '<span class="mono">' + esc(state.address) + "</span>"],
-      ["TXID", txHtml],
+      ["取引番号<small>TXID</small>", txHtml],
+      ["確認メール", DEMO ? "デモのため送りません<small>本番では、入力したメールアドレスに届きます</small>" : esc(c.email) + "<small>お支払いの確認をお送りします</small>"],
     ];
     $("doneRows").innerHTML = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("");
     $("toAdmin").hidden = !DEMO;
     $("done").hidden = false;
     renderSummary();
     window.scrollTo(0, 0);
+    doneMist(f);
+  }
+  // 買ったフレーバーの本体から、香りの霧が立つ（しばらくして自然に止まる）
+  function doneMist(f) {
+    if (!window.MistFog || !f.productImage) return;
+    var c = $("doneMist"), p = $("doneProduct"), fog = window.MistFog.create(c, { max: 34, wind: 16, fadeTop: 0.22 });
+    function go() {
+      fog.color(f.color);
+      fog.resize();
+      var h = p.offsetHeight, w = p.offsetWidth, x = p.offsetLeft - c.offsetLeft, y = p.offsetTop - c.offsetTop;
+      var plume = { x: x + w * 0.69, y: y + h * 0.035, w: w * 0.14, rate: 8, size: h * 0.42, start: 0.16, rise: 20 + h * 0.14, life: 2.8, alpha: 0.55, soon: 0.08, spread: 16 };
+      if (fog.reduced) { fog.still([Object.assign({ n: 5 }, plume)]); return; }
+      fog.run();
+      fog.burst({ x: x + w / 2, y: y + h * 0.5, w: w * 1.6, h: h * 0.8, n: 12, size: h * 0.55, start: 0.5, rise: 16, life: 2.6, alpha: 0.45, spread: 70 });
+      fog.emit([plume]);
+      setTimeout(function () { fog.emit([]); }, 9000);
+    }
+    if (p.complete && p.naturalWidth) go(); else p.onload = go;
   }
 
   /* ---------- はじまり ---------- */
@@ -910,9 +983,13 @@
     $("ageNo").textContent = G.noLabel || "いいえ";
     gate.hidden = false;
     document.body.classList.add("is-locked");
+    var closeGate = window.MistFog
+      ? window.MistFog.gate(gate, $("ageMist"), (SC.flavors || []).map(function (f) { return f.color; }))
+      : function () { gate.hidden = true; };
     $("ageYes").addEventListener("click", function () {
+      if (gate.classList.contains("is-leaving")) return;
       try { sessionStorage.setItem("mist-age-ok", "1"); } catch (e) {}
-      gate.hidden = true;
+      closeGate();
       document.body.classList.remove("is-locked");
     });
     $("ageNo").addEventListener("click", function () { if (G.noRedirectUrl) location.href = G.noRedirectUrl; });

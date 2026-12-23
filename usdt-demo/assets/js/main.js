@@ -33,7 +33,7 @@
       var li = el("li", "recipe-unit");
       if (n) li.appendChild(el("span", "recipe-plus", "＋"));
       var pill = el("span", "recipe-item");
-      var img = el("img"); img.src = i.image; img.alt = ""; img.loading = "lazy";
+      var img = el("img"); img.src = i.thumb || i.image; img.alt = ""; img.loading = "lazy";
       pill.appendChild(img);
       pill.appendChild(el("span", null, i.name));
       if (i.note) pill.title = i.note;
@@ -125,7 +125,6 @@
     $("heroTagline").textContent = C.brand.tagline || "";
   }
   $("heroLead").textContent = C.brand.lead || "";
-  $("heroEyebrow").textContent = C.hero.eyebrow || "";
   $("heroCta").textContent = C.hero.ctaLabel || "購入する";
   $("heroReplay").textContent = C.hero.replayLabel || "もう一度見る";
   $("scrollHint").textContent = C.hero.scrollHint || "";
@@ -213,6 +212,19 @@
   withTerms($("conceptBody"), C.concept.body);
   (C.concept.points || []).forEach(function (p) {
     var li = el("li", "point");
+    if (p.icon) {
+      var ic = el("span", "point-icon");
+      ic.setAttribute("data-icon", p.icon);
+      ic.setAttribute("aria-hidden", "true");
+      // 「flavors」は、フレーバーの色の点をルーレットのように輪に並べる
+      if (p.icon === "flavors") flavors.forEach(function (f, k) {
+        var d = el("i"), a = (k / flavors.length) * Math.PI * 2;
+        d.style.background = f.color;
+        d.style.left = 50 + Math.sin(a) * 41 + "%"; d.style.top = 50 - Math.cos(a) * 37 + "%";
+        ic.appendChild(d);
+      });
+      li.appendChild(ic);
+    }
     li.appendChild(el("p", "point-title", p.title));
     var t = el("p", "point-text");
     withTerms(t, p.text);
@@ -225,6 +237,8 @@
   var B = C.botanicals || {};
   $("botanicalsTitle").textContent = B.title || "";
   $("botanicalsLead").textContent = B.lead || "";
+  $("botanicalsHint").textContent = B.hint || "";
+  $("botanicalsHint").hidden = !B.hint;
   [["kampo", B.kampoLabel || "漢方素材"], ["flavor", B.flavorLabel || "フレーバー素材"]].forEach(function (grp) {
     var keys = Object.keys(LIB).filter(function (k) { return (LIB[k].kind || "kampo") === grp[0]; });
     if (!keys.length) return;
@@ -235,12 +249,26 @@
       var i = LIB[k];
       var li = el("li", "botanical");
       var fig = el("div", "botanical-fig");
-      var img = el("img"); img.src = i.image; img.alt = i.name; img.loading = "lazy";
+      var img = el("img"); img.src = i.thumb || i.image; img.alt = i.name; img.loading = "lazy";
       fig.appendChild(img);
       li.appendChild(fig);
       li.appendChild(el("p", "botanical-name", i.name));
       li.appendChild(el("p", "botanical-en", i.nameEn || ""));
       if (i.note) li.appendChild(el("p", "botanical-note", i.note));
+      // この素材を使ったフレーバーの本体を小さく並べる。押すとルーレットでそのフレーバーを選ぶ
+      var used = el("div", "botanical-in");
+      flavors.forEach(function (f, n) {
+        if ((f.ingredients || []).indexOf(k) < 0) return;
+        var b = el("button", "in-flavor");
+        b.type = "button"; b.title = f.name;
+        b.setAttribute("aria-label", f.name + "を選ぶ");
+        b.style.setProperty("--flavor", f.color);
+        var d = el("img"); d.src = f.productImage; d.alt = ""; d.loading = "lazy";
+        b.appendChild(d);
+        b.addEventListener("click", function () { goRoulette(n); });
+        used.appendChild(b);
+      });
+      if (used.children.length) li.appendChild(used);
       ul.appendChild(li);
     });
     box.appendChild(ul);
@@ -309,10 +337,14 @@
     return b;
   });
 
+  var deepFog = window.MistFog ? window.MistFog.create($("conceptMist"), { max: 60, wind: 14, breath: 5, whites: [0.3, 0.75], fadeTop: 0.2, scale: 0.75 }) : null;
   // てっぺんに来たフレーバーの情報を中央に出す
   function showInRoulette(i) {
     var f = flavors[i];
-    $("roulette").style.setProperty("--flavor", f.color);
+    $("lineup").style.setProperty("--flavor", f.color); // 背景も、選んだフレーバーの色に染まる
+    $("concept").style.setProperty("--flavor", f.color); // 最後の本体と霧も、同じフレーバーに
+    $("conceptProduct").src = $("conceptMirror").src = f.productImage || "";
+    if (deepFog) deepFog.color(f.color);
     $("rouletteBadge").hidden = !f.isNew;
     setName($("rouletteName"), f);
     $("rouletteEn").textContent = f.nameEn || "";
@@ -362,13 +394,71 @@
   window.addEventListener("resize", fitRouletteName);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRouletteName);
 
+  // 中央の説明の高さを、7つのうちいちばん高いものにそろえる
+  // （説明の行数が違っても、購入ボタンや矢印の場所が動かない。続けて押しても押しまちがえない）
+  var centerH = 0;
+  function measureCenter() {
+    var box = $("rouletteCenter"), keep = roulette.index();
+    box.setAttribute("aria-live", "off"); // 測っている間は読み上げない
+    box.style.minHeight = "0";
+    centerH = 0;
+    flavors.forEach(function (f, i) {
+      showInRoulette(i);
+      if (window.MistPhrase) window.MistPhrase.apply(box);
+      centerH = Math.max(centerH, box.offsetHeight);
+    });
+    box.style.minHeight = centerH + "px";
+    showInRoulette(keep);
+    box.setAttribute("aria-live", "polite");
+    roulette.layout();
+  }
+  var measuredW = 0, measureTimer = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(measureTimer);
+    measureTimer = setTimeout(function () { // 高さだけの変化（スマホのアドレスバーなど）では測り直さない
+      if (measuredW !== document.documentElement.clientWidth) { measuredW = document.documentElement.clientWidth; measureCenter(); deepMist(); }
+    }, 120);
+  });
+
   var roulette = window.MistRoulette.create({
     wheel: $("rouletteWheel"),
     orbit: $("rouletteOrbit"),
     items: wheelItems,
     options: L,
-    onChange: function (i) { showInRoulette(i); },
+    centerHeight: function () { return centerH || $("rouletteCenter").offsetHeight; },
+    onChange: function (i) { showInRoulette(i); puff(); },
   });
+
+  // コンセプト：本体の足もとと吸い口から、ゆっくり霧が流れる
+  function deepMist() {
+    if (!deepFog) return;
+    deepFog.resize();
+    var c = $("conceptMist"), p = $("conceptProduct"), g = $("conceptFigure"), h = p.offsetHeight, w = h * 0.577;
+    var cx = g.offsetLeft + g.clientWidth / 2 - c.offsetLeft, top = g.offsetTop + p.offsetTop - c.offsetTop, foot = top + h;
+    var list = [
+      { x: cx, y: foot + h * 0.03, w: Math.min(c.clientWidth, w * 4.4), h: h * 0.05, rate: 4.2, size: h * 0.5, start: 0.55, flat: 0.34, rise: 3, life: 6.5, alpha: 0.36, spread: 60, steady: true },
+      { x: cx + w * 0.19, y: top + h * 0.035, w: w * 0.12, rate: 7, size: h * 0.32, start: 0.16, rise: 18 + h * 0.1, life: 3.3, alpha: 0.42, soon: 0.08, spread: 14 },
+    ];
+    if (deepFog.reduced) deepFog.still([Object.assign({ n: 12 }, list[0]), Object.assign({ n: 5 }, list[1])]);
+    else { deepFog.emit(list); deepFog.run(); }
+  }
+
+  // てっぺんに来たら、そのフレーバーの香りがふわっと立つ
+  var topFog = window.MistFog ? window.MistFog.create($("rouletteMist"), { max: 22, wind: 14, fadeTop: 0.34 }) : null;
+  var puffTimer = 0;
+  function puff() {
+    if (!topFog || topFog.reduced) return;
+    clearTimeout(puffTimer);
+    topFog.emit([]);
+    puffTimer = setTimeout(function () { // 回り終わるころに
+      var t = roulette.top(), c = $("rouletteMist"), x = t.x - c.offsetLeft, y = t.y - c.offsetTop;
+      topFog.color(flavors[roulette.index()].color);
+      topFog.run();
+      topFog.burst({ x: x, y: y + t.h * 0.1, w: t.w * 1.5, h: t.h * 0.7, n: 6, size: t.h * 0.42, start: 0.5, rise: 20, life: 2, alpha: 0.4, spread: 40 });
+      topFog.emit([{ x: x + t.w * 0.19, y: y - t.h * 0.465, w: t.w * 0.14, rate: 8, size: t.h * 0.32, start: 0.18, rise: 22 + t.h * 0.12, life: 2.4, alpha: 0.5, soon: 0.08, spread: 14 }]);
+      puffTimer = setTimeout(function () { topFog.emit([]); }, 1500);
+    }, 420);
+  }
   $("roulettePrev").addEventListener("click", function () { roulette.prev(); });
   $("rouletteNext").addEventListener("click", function () { roulette.next(); });
   // スマホでは中央の説明がルーレットに重なるので、その上を指で左右にスワイプしても回せるようにする
@@ -407,6 +497,7 @@
     product: $("stageProduct"),
     ring: $("stageRing"),
     canvas: $("stageFx"),
+    mist: $("stageMist"),
     options: C.hero,
   });
   var current = Math.max(0, byId(C.hero.featuredFlavorId));
@@ -425,28 +516,41 @@
     $("heroDots").appendChild(d);
   });
 
-  function stopAutoplay() { autoplay = false; clearTimeout(timer); }
+  function stopAutoplay() { autoplay = false; clearTimeout(timer); $("heroDots").classList.remove("is-counting"); }
+  // 演出に渡す形にする
+  function shape(f) { return { color: f.color, productImage: f.productImage, ingredients: ingsOf(f) }; }
+  // 完成したあと、次のフレーバーへ移るまで待つ。下の点の輪が、残り時間のめやす
+  function waitNext(seconds) {
+    clearTimeout(timer);
+    var dots = $("heroDots");
+    dots.classList.remove("is-counting");
+    void dots.offsetWidth;
+    dots.style.setProperty("--hold-time", seconds + "s");
+    dots.classList.add("is-counting");
+    timer = setTimeout(function () { if (autoplay && heroVisible && !document.hidden) playHero(current + 1); }, seconds * 1000);
+  }
 
   function playHero(i) {
     clearTimeout(timer);
+    $("heroDots").classList.remove("is-counting");
     current = (i + flavors.length) % flavors.length;
     var f = flavors[current];
     var panel = $("heroPanel");
     // フレーバー名は演出の途中も消さず、切り替わった時点ですぐ表示する
     setName($("heroFlavorName"), f);
     $("heroFlavorEn").textContent = f.nameEn || "";
+    $("heroEyebrow").textContent = C.hero.eyebrow ? C.hero.eyebrow + " " + (current + 1) + " / " + flavors.length : "";
     recipe($("heroRecipe"), f);
     panel.classList.add("is-shown");
     $("hero").style.setProperty("--flavor", f.color);
     var dots = $("heroDots").children;
     for (var k = 0; k < dots.length; k++) dots[k].setAttribute("aria-selected", k === current ? "true" : "false");
 
-    hero.play({ color: f.color, productImage: f.productImage, ingredients: ingsOf(f) }, function () {
-      // 電子シーシャが完成したら、少し待って次のフレーバーへ
+    hero.play(shape(f), function () {
+      // 電子シーシャが完成したら、少し待って次のフレーバーへ（次の画像は先に読んでおく）
       if (autoplay) {
-        timer = setTimeout(function () {
-          if (autoplay && heroVisible && !document.hidden) playHero(current + 1);
-        }, (C.hero.holdSeconds || 4.5) * 1000);
+        hero.preload(shape(flavors[(current + 1) % flavors.length]));
+        waitNext(C.hero.holdSeconds || 4.5);
       }
     });
   }
@@ -464,11 +568,9 @@
       heroVisible = es[0].isIntersecting;
       if (heroVisible) {
         hero.resume();
-        if (autoplay && $("heroPanel").classList.contains("is-shown")) {
-          clearTimeout(timer);
-          timer = setTimeout(function () { if (autoplay && heroVisible) playHero(current + 1); }, 1500);
-        }
-      } else { hero.pause(); clearTimeout(timer); }
+        // 画面に戻ってきたとき：完成した姿なら、少し見せてから次へ（演出の途中なら、そのまま続きを見せる）
+        if (autoplay && hero.isDone()) waitNext(2.5);
+      } else { hero.pause(); clearTimeout(timer); $("heroDots").classList.remove("is-counting"); }
     }, { threshold: 0.15 }).observe($("hero"));
   }
   document.addEventListener("visibilitychange", function () {
@@ -484,6 +586,12 @@
   function start() {
     showInRoulette(current);
     roulette.select(current, false);
+    measureCenter();
+    measuredW = document.documentElement.clientWidth;
+    // 文字の形（Webフォント）と文節の改行がそろってから、もう一度測る
+    if (document.readyState === "complete") setTimeout(measureCenter, 0); else window.addEventListener("load", measureCenter);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureCenter);
+    deepMist();
     playHero(current); // 画像の読み込みはアニメーション側で待ちます
   }
 
@@ -499,9 +607,14 @@
     $("ageNo").textContent = G.noLabel || "いいえ";
     gate.hidden = false;
     document.body.classList.add("is-locked");
+    var closeGate = window.MistFog
+      ? window.MistFog.gate(gate, $("ageMist"), flavors.map(function (f) { return f.color; }))
+      : function () { gate.hidden = true; };
+    hero.preload(shape(flavors[current])); // 確認している間に、最初の演出の画像を読んでおく
     $("ageYes").addEventListener("click", function () {
+      if (gate.classList.contains("is-leaving")) return;
       try { sessionStorage.setItem("mist-age-ok", "1"); } catch (e) {}
-      gate.hidden = true;
+      closeGate();
       document.body.classList.remove("is-locked");
       start();
     });

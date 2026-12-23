@@ -4,10 +4,13 @@
      → 床で弾んだ瞬間に粒子へ砕ける
      → 粒子が渦を巻きながら立体的に漂う
      → 粒子が集まって電子シーシャ本体になる
+     → 完成した本体から、フレーバーの色の霧が立ちのぼる（mist.js）
+     → 次のフレーバーに移るとき、本体は霧になって消える
    --------------------------------------------------------------------------
    使い方:
-     var hero = MistHero.create({ stage, product, ring, canvas, options });
-     hero.play({ color, productImage, ingredients: [{ image }, ...] }, onRevealed);
+     var hero = MistHero.create({ stage, product, ring, canvas, mist, options });
+     hero.play({ color, productImage, ingredients: [{ image, thumb }, ...] }, onRevealed);
+     hero.preload({ productImage, ingredients }); // 次のフレーバーの画像を先に読んでおく
    速さ・弾み方・粒子の細かさは site.config.js の hero で調整できます。
    粒子は「素材画像を細かいタイルに切ったもの」なので、画像を差し替えると
    粒子の色や形も自動で変わります。ライブラリは使っていません。
@@ -30,9 +33,16 @@
 
     var W = 0, H = 0, floorY = 0, dpr = 1;
     var raf = 0, last = 0, clock = 0, token = 0;
-    var phase = "idle"; // idle | falling | swirl | gather | reveal | settled
-    var sprites = [], parts = [], entries = [], mist = [], sparks = [];
+    var phase = "idle"; // idle | loading | falling | swirl | gather | reveal | settled
+    var sprites = [], parts = [], entries = [], sparks = [];
     var dev = null; // 本体の配置 { img, x, y, w, h }
+    var ghost = null; // 霧になって消えていく、前のフレーバーの本体
+    var glint = null; // 完成した瞬間、ガラスを走る光
+    var idle = false; // 完成して画面が動かない間は、描き直しを休む（霧だけ動く）
+    // 霧は別の画布に描く（本体の上へ、舞台の外までのぼれるように）。mx, my は舞台とのずれ
+    var fog = el.mist && window.MistFog
+      ? window.MistFog.create(el.mist, { manual: true, max: 36, breath: 4.4, wind: 20, fadeTop: 0.3 }) : null;
+    var mx = 0, my = 0;
     var color = "#b08a3e";
     var current = null, onRevealed = null;
     var lastShatter = 0, gatherStart = 0, revealStart = 0;
@@ -99,6 +109,25 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       el.canvas.width = Math.round(W * dpr);
       el.canvas.height = Math.round(H * dpr);
+      idle = false;
+      if (fog) { fog.resize(); mx = -el.mist.offsetLeft; my = -el.mist.offsetTop; }
+    }
+
+    /* ---------- 霧 ---------- */
+    // 吸い口（画像の右上）から立ちのぼる霧
+    function plume() {
+      return [{
+        x: mx + dev.x + dev.w * 0.69, y: my + dev.y + dev.h * 0.035, w: dev.w * 0.14, rate: 9,
+        size: dev.h * 0.33, start: 0.17, rise: 26 + dev.h * 0.17, life: 3.2, alpha: 0.55, soon: 0.07, spread: 16,
+      }];
+    }
+    // 本体のまわりに、ふわっと広がる霧（完成した瞬間と、消えるとき）
+    function bloom(d, n, rise) {
+      if (!fog) return;
+      fog.burst({
+        x: mx + d.x + d.w / 2, y: my + d.y + d.h * 0.52, w: d.w * 1.3, h: d.h * 0.8, n: n,
+        size: d.h * 0.4, start: 0.5, rise: rise, life: 2.3, alpha: 0.5, spread: 60,
+      });
     }
 
     function placeDevice(rec) {
@@ -106,6 +135,7 @@
       var h = Math.min(H * 0.62, (W * 0.62) * (ih / iw));
       var w = h * (iw / ih);
       dev = { img: rec.img, w: w, h: h, x: W / 2 - w / 2, y: floorY - h };
+      if (fog) fog.wind(Math.max(20, h * 0.12)); // 本体が大きいほど、霧も大きくゆらす
       var s = el.product.style;
       s.width = w + "px"; s.height = h + "px";
       s.left = dev.x + "px"; s.top = dev.y + "px";
@@ -113,7 +143,8 @@
 
     function reset() {
       cancelAnimationFrame(raf); raf = 0;
-      sprites = []; parts = []; entries = []; mist = []; sparks = [];
+      sprites = []; parts = []; entries = []; sparks = [];
+      glint = null; idle = false;
       clock = 0;
       el.product.style.opacity = "0";
       el.product.style.transform = "none";
@@ -191,15 +222,6 @@
         r: 1.5 + Math.random() * 3.5, life: 0, max: 0.5 + Math.random() * 0.7,
         c: Math.random() < 0.5 ? color : Math.random() < 0.5 ? "#ffffff" : "#e8c77a",
       });
-    }
-    function addMist(x, y, n) {
-      for (var i = 0; i < n; i++) {
-        mist.push({
-          x: x + (Math.random() - 0.5) * W * 0.3, y: y - Math.random() * H * 0.15,
-          vx: (Math.random() - 0.5) * 50, vy: -30 - Math.random() * 70,
-          r: 34 + Math.random() * 60, life: 0, max: 1.8 + Math.random() * 2,
-        });
-      }
     }
     function ringAt(x) {
       el.ring.style.left = x + "px";
@@ -309,10 +331,45 @@
       ctx.drawImage(atlas, ax, ay, CELL, CELL, x - size / 2, y - size / 2, size, size);
     }
 
+    // 前のフレーバーの本体：少し浮き上がりながら薄れて、霧に変わる
+    function drawGhost(dt) {
+      ghost.t += dt / 0.55;
+      if (ghost.t >= 1) { ghost = null; return; }
+      var k = ramp(ghost.t, 0, 1), g = ghost;
+      shadow(g.x + g.w / 2, g.w * 1.25, 1 - k);
+      ctx.globalAlpha = 1 - k;
+      ctx.drawImage(g.img, g.x - g.w * 0.03 * k, g.y - g.h * 0.07 * k, g.w * (1 + 0.06 * k), g.h * (1 + 0.04 * k));
+      ctx.globalAlpha = 1;
+    }
+    // 完成した本体のガラスを、ななめの光がひとすじ走る（本体の形で切り抜く）
+    function drawGlint(dt) {
+      glint.t += dt / 0.85;
+      if (glint.t >= 1) { glint = null; return; }
+      var c = glint.c, x = glint.x, w = c.width, h = c.height;
+      x.globalCompositeOperation = "source-over";
+      x.clearRect(0, 0, w, h);
+      x.drawImage(dev.img, 0, 0, w, h);
+      x.globalCompositeOperation = "source-in";
+      var at = -0.6 * w + ease(glint.t) * (w * 2.2), g = x.createLinearGradient(at, 0, at + w * 0.75, h * 0.28);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.45, "rgba(255,255,255,0.18)");
+      g.addColorStop(0.55, "rgba(255,255,255,0.85)");
+      g.addColorStop(0.65, "rgba(255,255,255,0.18)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, w, h);
+      ctx.drawImage(c, dev.x, dev.y, dev.w, dev.h);
+    }
+
     /* ---------- 毎フレーム ---------- */
     function frame(now) {
       var dt = Math.min((now - last) / 1000, 0.033);
       last = now; clock += dt;
+      if (idle) { // 完成したあとは、霧だけを動かす
+        if (fog) fog.step(dt);
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       var g = opt.gravity, i;
       var cx = W / 2, cy = floorY - H * 0.4;
 
@@ -328,6 +385,7 @@
       } else {
         ctx.clearRect(0, 0, W, H);
       }
+      if (ghost) drawGhost(dt);
 
       /* 落ちてくる素材 */
       for (i = 0; i < sprites.length; i++) {
@@ -411,7 +469,11 @@
           phase = "reveal"; revealStart = clock;
           el.product.style.opacity = "1";
           ringAt(W / 2);
-          addMist(W / 2, floorY - dev.h * 0.5, 12);
+          bloom(dev, 11, 34);
+          if (fog) fog.emit(plume());
+          var gc = document.createElement("canvas");
+          gc.width = Math.round(dev.w * dpr); gc.height = Math.round(dev.h * dpr);
+          glint = { t: -0.3, c: gc, x: gc.getContext("2d") };
           for (i = 0; i < 40; i++) addSpark(W / 2 + (Math.random() - 0.5) * dev.w, dev.y + Math.random() * dev.h, 0.8);
           if (onRevealed) onRevealed();
         }
@@ -431,6 +493,8 @@
         ctx.globalCompositeOperation = "source-over";
       }
 
+      if (glint) { if (glint.t < 0) glint.t += dt / 0.85; else drawGlint(dt); }
+
       /* 光の粒 */
       for (i = sparks.length - 1; i >= 0; i--) {
         var k2 = sparks[i];
@@ -442,22 +506,9 @@
         ctx.fillStyle = k2.c;
         ctx.beginPath(); ctx.arc(k2.x, k2.y, k2.r * (1 - t * 0.5), 0, 6.2832); ctx.fill();
       }
-      /* ミスト */
-      for (i = mist.length - 1; i >= 0; i--) {
-        var m = mist[i];
-        m.life += dt;
-        if (m.life >= m.max) { mist.splice(i, 1); continue; }
-        var mt = m.life / m.max, rr = m.r * (1 + mt * 1.4);
-        m.x += m.vx * dt; m.y += m.vy * dt;
-        var grd = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, rr);
-        grd.addColorStop(0, "rgba(255,255,255,0.5)");
-        grd.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.globalAlpha = Math.sin(Math.PI * mt) * 0.7;
-        ctx.fillStyle = grd;
-        ctx.beginPath(); ctx.arc(m.x, m.y, rr, 0, 6.2832); ctx.fill();
-      }
       ctx.globalAlpha = 1;
-      if (phase === "settled" && Math.random() < dt * 1.4) addMist(W / 2, dev.y + dev.h * 0.1, 1);
+      if (fog) fog.step(dt);
+      if (phase === "settled" && !sparks.length && !glint && !ghost) idle = true;
 
       raf = requestAnimationFrame(frame);
     }
@@ -466,21 +517,38 @@
     function showStatic() {
       phase = "settled";
       el.product.style.opacity = "1";
+      stillMist();
       if (onRevealed) onRevealed();
+    }
+    // 「動きを減らす」の人には、動かない霧をそえる
+    function stillMist() {
+      if (!fog || !dev || !reduced) return;
+      var e = plume()[0];
+      fog.still([Object.assign({}, e, { n: 4 }), Object.assign({}, e, { n: 5, y: e.y - dev.h * 0.16, w: dev.w * 0.6, size: dev.h * 0.44 })]);
+    }
+    // 狭い画面では、軽いほうの画像（thumb）で十分くっきり見える
+    function srcsOf(flavor) {
+      return (flavor.ingredients || []).map(function (i) { return (W && W < 560 && i.thumb) || i.image; }).filter(Boolean);
     }
 
     function play(flavor, cb) {
-      var my = ++token;
+      var turn = ++token;
+      // 完成した本体が出ているときは、霧に変えて消してから次へ
+      if (!reduced && dev && (phase === "settled" || phase === "reveal")) {
+        ghost = { img: dev.img, x: dev.x, y: dev.y, w: dev.w, h: dev.h, t: 0 };
+        bloom(dev, 13, 58);
+      }
       current = flavor;
       onRevealed = cb || null;
       color = flavor.color || color;
       phase = "loading";
       measure(); reset();
+      if (fog) { fog.emit([]); fog.color(color); }
+      if (!reduced && !paused) { last = performance.now(); raf = requestAnimationFrame(frame); }
       el.stage.style.setProperty("--flavor", color);
       el.product.src = flavor.productImage || "";
-      var srcs = (flavor.ingredients || []).map(function (i) { return i.image; }).filter(Boolean);
-      Promise.all([load(flavor.productImage)].concat(srcs.map(load))).then(function (recs) {
-        if (my !== token) return; // 途中で別のフレーバーが選ばれた
+      Promise.all([load(flavor.productImage)].concat(srcsOf(flavor).map(load))).then(function (recs) {
+        if (turn !== token) return; // 途中で別のフレーバーが選ばれた
         measure();
         if (!recs[0].ok) { showStatic(); return; }
         placeDevice(recs[0]);
@@ -488,16 +556,36 @@
         if (reduced || !ings.length) { showStatic(); return; }
         buildSprites(ings);
         phase = "falling";
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
+        clock = 0;
+        if (!raf && !paused) { last = performance.now(); raf = requestAnimationFrame(frame); }
       });
     }
+    // 次に出すフレーバーの画像を、先に読んでおく（切り替わりで待たせない）
+    function preload(flavor) {
+      if (!flavor) return;
+      load(flavor.productImage);
+      srcsOf(flavor).forEach(load);
+    }
 
-    function pause() { cancelAnimationFrame(raf); raf = 0; }
+    var paused = false;
+    function pause() { paused = true; cancelAnimationFrame(raf); raf = 0; }
     function resume() {
-      if (!raf && !reduced && phase !== "idle" && phase !== "loading") {
+      paused = false;
+      if (!raf && !reduced && phase !== "idle") {
         last = performance.now(); raf = requestAnimationFrame(frame);
       }
+    }
+
+    // パソコンでは、カーソルを動かすと近くの霧がそっと流れる（スマホのスクロールのじゃまはしない）
+    if (fog && !reduced) {
+      var px = 0, py = 0, pt = 0;
+      el.stage.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        var r = el.mist.getBoundingClientRect(), t = performance.now(), dt = Math.max(16, t - pt) / 1000;
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        if (t - pt < 120) fog.push(x, y, Math.max(-420, Math.min(420, (x - px) / dt)), Math.max(-420, Math.min(420, (y - py) / dt)), 120);
+        px = x; py = y; pt = t;
+      }, { passive: true });
     }
 
     var resizeTimer = 0;
@@ -508,13 +596,17 @@
         if (phase === "settled") {
           measure();
           placeDevice(cache[current.productImage]);
+          if (reduced) stillMist(); else if (fog) fog.emit(plume());
         } else {
           play(current, onRevealed); // 途中で画面サイズが変わったら最初から
         }
       }, 150);
     });
 
-    return { play: play, pause: pause, resume: resume, isReduced: reduced };
+    return {
+      play: play, pause: pause, resume: resume, preload: preload, isReduced: reduced,
+      isDone: function () { return phase === "reveal" || phase === "settled"; },
+    };
   }
 
   window.MistHero = { create: create };
