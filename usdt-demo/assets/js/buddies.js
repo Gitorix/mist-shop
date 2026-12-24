@@ -1,6 +1,6 @@
 /* ==========================================================================
    3体のキャラクター（黄色・水色・紫）
-   1枚の絵（assets/images/buddies/buddies.webp）に入れた体・手足・目と口を、コマごとに
+   1枚の絵（assets/images/buddies/buddies-2.webp）に入れた体・手足・目と口を、コマごとに
    組み合わせて描き、考える・跳ねる・歩く・かつぐ、を動かします。
    --------------------------------------------------------------------------
    使い方:
@@ -15,6 +15,7 @@
      crew.hop();                           // 答えが決まって、ぴょんと跳ねる
      crew.carry({ … });                    // 荷物をかついで、とことこ運んでくる（くわしくは下の carry）
      crew.carry({ …, hold: true });        // 運んできた荷物を床に置かずに、みんなで持ち上げておく
+                                           // （水色は真下から、黄色と紫は中央を向いた半身で、下の角を両手でつかんで）
      crew.swap({ …, hold: true });         // 持ち上げているとき、ぽんっと別の荷物に持ちかえる
      crew.hold({ …, hold: true });         // 運ぶところを見せずに、持ち上げた形にする
      crew.finish();                        // 運んでいる途中なら、すぐに終わらせる
@@ -23,7 +24,7 @@
 (function () {
   "use strict";
 
-  var SRC = "assets/images/buddies/buddies.webp";
+  var SRC = "assets/images/buddies/buddies-2.webp";
   var U = 420;               // 絵の中の身長。下の数字は、足もとの真ん中を 0,0 とした位置（上がマイナス）
   var D = Math.PI / 180, TAU = Math.PI * 2;
   var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -31,18 +32,20 @@
   // 部品: [絵の中の x, y, 幅, 高さ, 置く場所 x, y]
   var PARTS = {
     yellow: {
-      body: [228, 0, 241, 384, -120.1, -421.6], armDown: [726, 0, 43, 171, 99.4, -217.1], armIn: [81, 398, 165, 99, -133.3, -195.1],
-      legL: [667, 398, 87, 57, -100.7, -56.1], legR: [0, 514, 88, 57, 11.9, -56.1], eyeL: [285, 514, 61, 30, -88.8, -266.9], eyeR: [509, 514, 62, 25, 18.8, -272.6],
-      cheekL: [354, 514, 36, 27, -95.4, -239.6], cheekR: [398, 514, 35, 27, 54.6, -247.8], mouth: [441, 514, 60, 26, -30.4, -242.8],
+      body: [228, 0, 241, 384, -120.1, -421.6], armDown: [726, 0, 43, 171, 99.4, -217.1], armIn: [0, 398, 165, 99, -133.3, -195.1],
+      legL: [85, 671, 87, 57, -100.7, -56.1], legR: [700, 669, 88, 57, 11.9, -56.1], eyeL: [142, 598, 61, 30, -88.8, -266.9], eyeR: [0, 717, 62, 25, 18.8, -272.6],
+      cheekL: [142, 636, 36, 27, -95.4, -239.6], cheekR: [180, 671, 35, 27, 54.6, -247.8], mouth: [0, 683, 60, 26, -30.4, -242.8],
+      turn: [477, 0, 241, 384, -120.1, -421.6], gripSide: [726, 391, 89, 86, -46, -44], gripUnder: [700, 485, 89, 86, -46, -44], // 半身の体と、角をつかむ手（横のふち用・底のふち用）
     },
     blue: {
-      body: [0, 0, 220, 390, -110.1, -421.5], legL: [96, 514, 24, 50, -43.8, -49.2], legR: [128, 514, 24, 50, 28.1, -49.2],
-      armR: [160, 514, 35, 50, 98.4, -147.3], armL: [203, 514, 34, 49, -132.3, -146.9],
-      heart0: [245, 514, 32, 35, -16, -35], heart1: [579, 514, 22, 23, -11, -23], heart2: [609, 514, 14, 13, -7, -13],
+      body: [0, 0, 220, 390, -110.1, -421.5], legL: [777, 58, 24, 50, -43.8, -49.2], legR: [777, 116, 24, 50, 28.1, -49.2],
+      armR: [777, 0, 35, 50, 98.4, -147.3], armL: [173, 398, 34, 49, -132.3, -146.9],
+      heart0: [173, 455, 32, 35, -16, -35], heart1: [797, 485, 22, 23, -11, -23], heart2: [700, 392, 14, 13, -7, -13],
     },
     purple: {
-      body: [477, 0, 241, 369, -120.1, -421.3], thumb: [0, 398, 73, 108, -174.1, -252.9], legL: [254, 398, 74, 88, -42.6, -86.9], legR: [336, 398, 85, 82, -33.5, -81.2],
-      fist: [429, 398, 77, 77, 67.1, -206.3], leaf: [610, 398, 49, 65, 85.5, -263.3],
+      body: [228, 392, 241, 369, -120.1, -421.3], thumb: [726, 179, 73, 108, -174.1, -252.9], legL: [726, 295, 74, 88, -42.6, -86.9], legR: [700, 579, 85, 82, -33.5, -81.2],
+      fist: [0, 598, 77, 77, 67.1, -206.3], leaf: [85, 598, 49, 65, 85.5, -263.3],
+      turn: [477, 392, 215, 369, -110, -421.3], gripSide: [0, 505, 88, 85, -45.8, -43.8], gripUnder: [96, 505, 88, 85, -45.8, -43.8],
     },
   };
   // 紫の子の白目の形（黒目は、この中だけに描く）
@@ -55,7 +58,16 @@
   var WIDE = { yellow: 0.66, blue: 0.6, purple: 0.8 };     // 並ぶときの幅（背の高さに対して）
   var STEP = { yellow: [20, 15], blue: [15, 13], purple: [25, 19] }; // 歩幅と、足を上げる高さ
   var REACH = { yellow: 1.3, blue: 2.65, purple: 1 };      // かつぐときの腕の長さ（ふだんの何倍か）
-  var WIDTH = 1.9, UP = 1.52, DOWN = 0.1;                  // 1体ぶんの絵の広さ（背の高さに対して）
+  var WIDTH = 1.9, UP = 1.52, DOWN = 0.16;                 // 1体ぶんの絵の広さ（背の高さに対して）
+  /* 荷物を持ち上げておくとき：水色は真下から。黄色は左下、紫は右下の角を、中央を向いた半身になって両手でつかむ
+     side: 左右、gap: 荷物の横から体の真ん中まで（背の高さに対して）、grip: つかむ所（角のまるみの上。0 = 横のふち、90 = 底のふち）
+     near / far: 手前の腕と、体のうしろから出る腕の、[つけ根 x, y, まがる所 x, y]（x は中央へ向かってプラス） */
+  var HOLD = {
+    yellow: { side: -1, gap: 0.3, grip: [14, 70], near: [74, -190, 112, -176], far: [70, -205, 112, -212], base: "#fcdc4e", low: "#d8902e", edge: 5 },
+    purple: { side: 1, gap: 0.274, grip: [14, 70], near: [92, -178, 116, -168], far: [70, -200, 108, -208], base: "#8761c0", low: "#50408f", edge: 4.7 },
+  };
+  var RAISE = 0.32;                                        // そのときの、黄色と紫の足もとの高さ（水色より少し上。背の高さに対して）
+  var CORNER = { r: 0.187, x: 0.015, y: 0.013 };           // 荷物の下の角のまるみと、絵のはしのすきま（荷物の太さに対して）
 
   /* ---------- 絵を読み込み、画面の細かさに合わせて縮めておく ---------- */
   var sheet = new Image(), ready = false, waiting = [], shrunk = {};
@@ -87,7 +99,7 @@
   var SPRING = {
     tilt: [12, 0.55], bob: [30, 0.8], sy: [24, 0.4], flip: [22, 1], turn: [13, 0.8], lx: [15, 1], ly: [15, 1], nod: [16, 0.7],
     aL: [15, 0.62], aR: [15, 0.62], dL: [18, 0.9], dR: [18, 0.9], up: [15, 0.62], chin: [13, 0.8], leaf: [16, 0.8], wig: [14, 0.35], fold: [15, 0.7],
-    stride: [18, 1], heavy: [16, 1], joy: [16, 1],
+    stride: [18, 1], heavy: [16, 1], joy: [16, 1], half: [24, 1], grab: [30, 0.7],
   };
 
   /* ---------- 1体 ---------- */
@@ -99,7 +111,7 @@
     this.c = this.el.getContext("2d");
     this.x = 0; this.y = 0; this.h = 80; this.o = 0; this.fade = 0; // 立つ場所・背の高さ・濃さ
     this.z = 0; this.vz = 0;                                        // 跳ねた高さ
-    this.g = { tilt: 0, bob: 0, sy: 1, flip: 1, turn: 0, lx: 0, ly: 0, nod: 0, aL: 20, aR: 20, dL: 1, dR: 1, up: 0, chin: 0, leaf: 0, wig: 0, fold: 0, stride: 0, heavy: 0, joy: 0 };
+    this.g = { tilt: 0, bob: 0, sy: 1, flip: 1, turn: 0, lx: 0, ly: 0, nod: 0, aL: 20, aR: 20, dL: 1, dR: 1, up: 0, chin: 0, leaf: 0, wig: 0, fold: 0, stride: 0, heavy: 0, joy: 0, half: 0, grab: 0 };
     this.s = Object.assign({}, this.g); this.v = {};
     this.phase = Math.random() * TAU; this.lid = 0; this.blink = 1 + Math.random() * 3;
     this.bits = []; this.due = 0;                                   // 汗やハートのつぶ
@@ -188,7 +200,7 @@
 
   /* ---------- しぐさ：いま向かう先（g）を決める ---------- */
   function rest(g) { // どのしぐさも、まずはここから
-    g.tilt = 0; g.bob = 0; g.sy = 1; g.turn = 0; g.flip = 1; g.lx = 0; g.ly = 0; g.nod = 0; g.aL = g.aR = 20; g.dL = g.dR = 1; g.up = 0; g.chin = 0; g.leaf = 0; g.wig = 0; g.fold = 0; g.stride = 0; g.heavy = 0; g.joy = 0;
+    g.tilt = 0; g.bob = 0; g.sy = 1; g.turn = 0; g.flip = 1; g.lx = 0; g.ly = 0; g.nod = 0; g.aL = g.aR = 20; g.dL = g.dR = 1; g.up = 0; g.chin = 0; g.leaf = 0; g.wig = 0; g.fold = 0; g.stride = 0; g.heavy = 0; g.joy = 0; g.half = 0; g.grab = 0;
   }
   function gaze(b, crew, t) { // 見くらべる：3体がずれたタイミングで、ちがう答えを順に見る
     var list = crew.spots, to = null, i;
@@ -257,15 +269,21 @@
       b.due -= dt;
       if (b.due < 0) { b.due = 0.2 + Math.random() * 0.24; b.sweat(1); }
     },
-    // 荷物を頭の上で受けとめる・持ち上げておく。3体で息を合わせて、いっしょにゆれる
+    // 荷物を受けとめる・持ち上げておく。3体で息を合わせて、いっしょにゆれる
     lift: function (b, t, crew) {
-      var g = b.g, beat = crew.clock, side = b.kind === "yellow" ? -1 : b.kind === "purple" ? 1 : 0;
+      var g = b.g, beat = crew.clock, H = HOLD[b.kind];
       rest(g);
-      g.aL = g.aR = 176; g.dL = g.dR = REACH[b.kind]; g.up = 1; g.leaf = 1;
+      g.leaf = 1; g.wig = Math.sin(t * 3) * 6;
       g.joy = b.since < 2.6 || Math.sin(beat * 0.62 + b.seed) > 0.35 ? 1 : 0; // にこにこ。ときどき、荷物を見上げたり、こちらを見たり
-      g.ly = Math.sin(beat * 0.9 + b.seed * 2) > 0 ? -0.8 : 0.1; g.lx = -side * 0.35;
-      g.tilt = Math.sin(beat * 1.7) * 2.2; g.wig = Math.sin(t * 3) * 6;
+      g.ly = Math.sin(beat * 0.9 + b.seed * 2) > 0 ? -0.8 : 0.1;
       g.sy = 1 + Math.sin(beat * 3.4) * 0.014;
+      if (H) { // 中央を向いた半身で、角を両手でつかむ。荷物がゆれると、いっしょにのびちぢみする
+        var sway = Math.sin(beat * 1.7 - 0.35);
+        g.half = 1; g.grab = crew.held ? 1 : 0;
+        g.lx = -H.side * 0.8; g.tilt = H.side * 3 + sway * 1.1; g.sy -= H.side * sway * 0.012;
+      } else { // 真下から、両手で支える
+        g.aL = g.aR = 176; g.dL = g.dR = REACH[b.kind]; g.up = 1; g.tilt = Math.sin(beat * 1.7) * 2.2;
+      }
     },
     // ばんざい
     cheer: function (b, t) {
@@ -306,6 +324,39 @@
       pivot(c, hips[i], -40, x * 0.5, 1, 1, function () { put(c, S, p, dx + x * 0.8, -y); });
     });
     c.restore();
+  }
+
+  /* 半身で、荷物の下の角を両手でつかむ。うしろの腕 → 足 → 体 → 手前の腕 → 両手 の順に重ねる。
+     手は、荷物がゆれても、いつも角についていく。front は、体の上に描くもの（顔） */
+  function holding(c, S, b, box, sway, feet, front) {
+    var A = b.A, s = b.s, H = HOLD[b.kind], to = -H.side, open = (1 - clamp(s.grab, 0, 1.2)) * 13, side = spot(H.grip[0]), under = spot(H.grip[1]);
+    limb(H.far, side, false);
+    feet.forEach(function (f) { put(c, S, f[0], f[1], f[2]); });
+    body(c, b, sway, function () { put(c, S, A.turn); front(); });
+    limb(H.near, under, true);
+    hand(A.gripSide, side); hand(A.gripUnder, under);
+
+    // 角のまるみの上の点（t: 0 = 横のふち、90 = 底のふち）を、この子の絵の中の位置に直す。a は指の向き
+    function spot(t) {
+      var a = t * D, R = box.thick * CORNER.r, r = R + open * b.h / U, sy = clamp(s.sy, 0.6, 1.4), turn = box.deg * D;
+      var u = H.side * (box.thick * (0.5 - CORNER.x) - R + r * Math.cos(a)) * (2 - box.q), v = (box.long / 2 - box.thick * CORNER.y - R + r * Math.sin(a)) * box.q;
+      var x = box.x + u * Math.cos(turn) - v * Math.sin(turn), y = box.y + (1 - box.q) * box.long / 2 + u * Math.sin(turn) + v * Math.cos(turn);
+      return { x: (x - b.x) / b.h * U * Math.sqrt(sy), y: ((y - b.y) / b.h + b.z) * U / sy, a: (-t - H.side * box.deg) * D };
+    }
+    function hand(p, at) { c.save(); c.translate(at.x, at.y); c.scale(to * 0.96, 0.96); c.rotate(at.a); put(c, S, p); c.restore(); }
+    // 腕：体といっしょに動くつけ根から、手首まで。手前の腕のつけ根は、線をひかずに体の色になじませる
+    function limb(p, at, blend) {
+      var r = s.tilt * D, m = [0, 2].map(function (i) { var x = p[i] * to, y = p[i + 1] + 50; return [x * Math.cos(r) - y * Math.sin(r) - s.tilt * sway, -50 + x * Math.sin(r) + y * Math.cos(r) - s.bob]; });
+      function path() { c.beginPath(); c.moveTo(m[0][0], m[0][1]); c.quadraticCurveTo(m[1][0], m[1][1], at.x - to * Math.cos(at.a) * 25, at.y - Math.sin(at.a) * 25); }
+      c.save(); c.lineCap = blend ? "butt" : "round"; path(); c.strokeStyle = INK[b.kind]; c.lineWidth = 29 + H.edge * 2; c.stroke();
+      c.lineCap = "round"; path(); c.strokeStyle = H.base; c.lineWidth = 29; c.stroke();
+      c.lineCap = "butt"; c.translate(0, 9.6); path(); c.strokeStyle = H.low; c.globalAlpha = 0.5; c.lineWidth = 9; c.stroke(); c.restore();
+    }
+  }
+  function ground(c, b) { // 少しおくに立っているように、足もとに影をおく
+    var y = b.z * U / clamp(b.s.sy, 0.6, 1.4), g = c.createRadialGradient(0, 0, 10, 0, 0, 128);
+    g.addColorStop(0, "rgba(64,41,51,.3)"); g.addColorStop(0.55, "rgba(64,41,51,.17)"); g.addColorStop(1, "rgba(64,41,51,0)");
+    c.save(); c.globalAlpha = clamp(b.s.half, 0, 1) * clamp(1 - b.z * 2.6, 0.2, 1); c.translate(0, y + 1); c.scale(1, 0.13); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 128, 0, TAU); c.fill(); c.restore();
   }
 
   function drawBlue(c, S, b) {
@@ -355,8 +406,15 @@
     }
   }
 
-  function drawPurple(c, S, b) {
-    var A = b.A, s = b.s, ink = INK.purple, up = clamp(s.up, 0, 1), chin = clamp(s.chin, 0, 1), fill = "#6a4aa5"; // この子は腕が短い。長く見える姿勢にしない
+  function drawPurple(c, S, b, box) {
+    var A = b.A, s = b.s, ink = INK.purple, half = s.half > 0.5 && box, up = clamp(s.up, 0, 1), chin = clamp(s.chin, 0, 1), fill = "#6a4aa5"; // この子は腕が短い。長く見える姿勢にしない
+    if (half) { // 顔は、正面をせまくした絵に合わせて動かす
+      holding(c, S, b, box, 1.9, [[A.legL, 48, -5], [A.legL, -38, 0]], function () {
+        c.save(); c.translate(-18.6, -4.2); c.scale(0.72, 0.979); pupils(); c.restore();
+        c.save(); c.translate(-18.6, 0); leaf(); c.restore();
+      });
+      return;
+    }
     c.save(); c.scale(s.flip < 0 ? Math.min(-0.45, s.flip) : Math.max(0.45, s.flip), 1);
     legs(c, S, b, [-38, 38], [0, -5]);
     body(c, b, 1.9, function () {
@@ -381,7 +439,7 @@
       c.save(); c.translate(x, y); c.rotate((mix(chin * 10, 68, k) + s.wig * mix(0.5, 1, k)) * D); c.scale(mix(1, 0.9, k), mix(1, 0.9, k)); c.translate(-93, 198); put(c, S, A.leaf); c.restore();
     }
     function pupils() {
-      var lx = s.lx * (s.flip < 0 ? -1 : 1), off = (1 - clamp(lx, -1, 1)) * -14.5, low = clamp(s.ly, -0.4, 1) * 4;
+      var lx = s.lx * (s.flip < 0 && !half ? -1 : 1), off = (1 - clamp(lx, -1, 1)) * -14.5, low = clamp(s.ly, -0.4, 1) * 4;
       [[-44.6, -258, 13.4, 15.8, 5], [44.3, -257, 15.8, 18.1, 6.4]].forEach(function (e, i) {
         c.save(); c.beginPath(); EYES[i].forEach(function (p, j) { if (j) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath();
         if (b.lid) { c.fillStyle = "#875fbd"; c.fill(); c.strokeStyle = "#875fbd"; c.lineWidth = 5; c.stroke(); c.restore(); line(c, i ? [-6, -240, 30, -224, 66, -240] : [-92, -243, -62, -226, -32, -240], 5.4, ink); return; }
@@ -392,8 +450,9 @@
     }
   }
 
-  function drawYellow(c, S, b) {
-    var A = b.A, s = b.s, ink = INK.yellow, high = s.aL > 62 || s.aR > 62;
+  function drawYellow(c, S, b, box) {
+    var A = b.A, s = b.s, high = s.aL > 62 || s.aR > 62, half = s.half > 0.5 && box;
+    if (half) { holding(c, S, b, box, 1, [[A.legR, 0, -5], [A.legR, -108, 0]], face); return; }
     legs(c, S, b, [-58, 56], [-58, 56]);
     body(c, b, 1, function () {
       if (high) { arm(-1, s.aL, s.dL); arm(1, s.aR, s.dR); }
@@ -410,14 +469,18 @@
       put(c, S, A.armDown); c.restore();
     }
     function face() {
-      var dx = s.turn * 15 + s.lx * 5, dy = s.nod + s.ly * 4, heavy = s.heavy > 0.5, joy = s.joy > 0.5;
-      put(c, S, A.cheekL, dx, dy); put(c, S, A.cheekR, dx, dy);
-      c.save(); c.translate(dx, dy);
-      [A.eyeL, A.eyeR].forEach(function (p, i) {
-        var x = i ? 49.8 : -58.3, y = i ? -260 : -252;
-        pivot(c, x, y, heavy ? (i ? -16 : 16) : 0, 1, joy ? -1 : 1, function () { put(c, S, p); });
-      });
-      pivot(c, -0.4, -230, 0, heavy ? 0.7 : joy ? 1.15 : 1, heavy ? -0.8 : joy ? 1.2 : 1, function () { put(c, S, A.mouth); });
+      var heavy = s.heavy > 0.5, joy = s.joy > 0.5;
+      c.save(); c.translate(half ? s.lx * 3 : s.turn * 15 + s.lx * 5, s.nod + s.ly * 4);
+      part(A.cheekL); part(A.cheekR);
+      [A.eyeL, A.eyeR].forEach(function (p, i) { part(p, i ? 49.8 : -58.3, i ? -260 : -252, heavy ? (i ? -16 : 16) : 0, 1, joy ? -1 : 1); });
+      part(A.mouth, -0.4, -230, 0, heavy ? 0.7 : joy ? 1.15 : 1, heavy ? -0.8 : joy ? 1.2 : 1);
+      c.restore();
+    }
+    function part(p, x, y, deg, kx, ky) { // 半身のときは、まるい体に沿って右へよせ、はしほど細くする
+      var m = p[4] + p[2] / 2, f = Math.asin(m / 110), g = Math.min(1.12, f + 24 * D);
+      c.save();
+      if (half) { c.translate(Math.sin(g) * 110, 0); c.scale(Math.min(1, Math.cos(g) / Math.cos(f)), 1); c.translate(-m, 0); }
+      pivot(c, x || 0, y || 0, deg || 0, kx || 1, ky || 1, function () { put(c, S, p); });
       c.restore();
     }
   }
@@ -428,7 +491,7 @@
     c.save(); c.translate(-s.tilt * sway, -s.bob); pivot(c, 0, -50, s.tilt, 1, 1, f); c.restore();
   }
 
-  P.draw = function (S) {
+  P.draw = function (S, box) { // box: 持ち上げている荷物の、いまの場所と傾き
     var b = this, c = b.c, k = b.h * b.dpr / U, sy = clamp(b.s.sy, 0.6, 1.4);
     b.el.style.opacity = b.o < 0.01 ? 0 : b.o > 0.99 ? 1 : b.o.toFixed(3);
     b.el.style.transform = "translate3d(" + (b.x - b.w / 2).toFixed(2) + "px," + (b.y - b.h * UP - b.z * b.h).toFixed(2) + "px,0)";
@@ -437,7 +500,8 @@
     c.imageSmoothingQuality = "high";
     c.setTransform(k, 0, 0, k, b.el.width / 2, b.h * UP * b.dpr);
     c.save(); c.scale(1 / Math.sqrt(sy), sy);
-    DRAW[b.kind](c, S, b);
+    if (b.s.half > 0.02) ground(c, b);
+    DRAW[b.kind](c, S, b, box);
     c.restore();
     // つぶ（汗・ハート）と、ひらめきの「！」
     b.bits.forEach(function (p) {
@@ -464,14 +528,14 @@
   /* ---------- 3体をまとめて動かす ---------- */
   function create(layer, opt) {
     opt = opt || {};
-    var crew = { clock: Math.random() * 10, spots: [], focus: -1, load: null };
+    var crew = { clock: Math.random() * 10, spots: [], focus: -1, load: null, held: false, box: null };
     var list = ["yellow", "purple", "blue"].map(function (k) { return new Buddy(k, layer); }), by = {};
     list.forEach(function (b) { by[b.kind] = b; });
     var LINE = [by.yellow, by.blue, by.purple]; // 左から並ぶ順
     var img = null, later = [], place = null, mood = "think", shown = false, height = 80;
     var party = null; // 運び終わって、喜んでいるところ
     var held = null;  // 持ち上げている荷物
-    var HAND = 0.86;  // 荷物の底が乗る高さ（背の高さに対して）
+    var HAND = 0.86;  // 荷物の底の高さ（背の高さに対して）
     var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
     function after(sec, f) { later.push({ t: sec, f: f }); }
@@ -486,6 +550,11 @@
       var sum = LINE.reduce(function (n, b) { return n + WIDE[b.kind]; }, 0), x = box.l, unit = box.w / sum;
       return LINE.map(function (b) { var w = WIDE[b.kind] * unit; x += w; return { x: x - w / 2 + (b.kind === "purple" ? w * 0.02 : 0), y: box.t + box.h }; });
     }
+    // 荷物を持ち上げるときに立つ場所：水色は真下、黄色と紫は下の角のとなりで、少し上
+    function posts(o) {
+      return LINE.map(function (b) { var H = HOLD[b.kind]; return H ? { x: o.x + H.side * (o.thick / 2 + b.h * H.gap), y: o.floor - height * RAISE } : { x: o.x, y: o.floor }; });
+    }
+    function keep(o) { held = o; crew.held = !!o; }
     function puff(b, n) { if (opt.puff) opt.puff(b.x + b.h * 0.07, b.y - (b.z + 1) * b.h, n || 3, b.kind); }
     crew.puff = puff;
     function vanish(b) { // 霧になって、いったん消える
@@ -497,7 +566,7 @@
     crew.home = function (box, how, o) {
       o = o || {};
       if (crew.load || party) return; // 運んでいる途中と、喜んでいるあいだは、終わってから並ぶ
-      held = null;
+      keep(null);
       var same = place && how === mood;
       place = box; mood = how || "think";
       if (Math.abs(box.h - height) > 0.5 || !img) size(box.h);
@@ -534,14 +603,17 @@
     }
 
     // 荷物の高さと傾き：3体の手の高さから決める
-    function reach(b) { return b.z * b.h + (HAND + b.s.bob / U) * height * clamp(b.s.sy, 0.6, 1.4); }
+    function reach(b) { var up = HOLD[b.kind] ? RAISE : 0; return b.z * b.h + height * (up + (HAND - up + b.s.bob / U) * clamp(b.s.sy, 0.6, 1.4)); }
+    function lay(o, x, y, deg, q) { crew.box = { x: x, y: y, deg: deg, q: q, thick: o.thick, long: o.long }; } // 角をつかむ手が、ついていく場所
+    function ahead(o) { lay(o, o.x, o.floor - height * HAND - o.long / 2, 0, 1); }                              // これから受けとめる場所
     function bear() {
       var l = reach(by.yellow), m = reach(by.blue), r = reach(by.purple);
-      held.set(held.x, held.floor - (l + m * 1.4 + r) / 3.4 - held.long / 2, clamp((l - r) / held.thick / D * 0.5, -5, 5) + Math.sin(crew.clock * 1.7 - 0.35) * 1.3, 1, held.q.at);
+      lay(held, held.x, held.floor - (l + m * 1.4 + r) / 3.4 - held.long / 2, clamp((l - r) / held.thick / D * 0.5, -5, 5) + Math.sin(crew.clock * 1.7 - 0.35) * 1.3, held.q.at);
+      held.set(crew.box.x, crew.box.y, crew.box.deg, 1, crew.box.q);
     }
-    // 手の上に乗った：3体がぐっと沈んで、荷物もぷるんとゆれる
+    // 受けとめた：3体がぐっと沈んで、荷物もぷるんとゆれる
     function caught(o) {
-      crew.load = null; held = o; place = o.home; mood = "lift";
+      crew.load = null; keep(o); place = o.home; mood = "lift";
       held.q = { at: 0.88, v: 0 }; held.next = 1.5; held.times = 3;
       LINE.forEach(function (b, i) { b.act = "lift"; b.since = 0; b.glad = true; b.v.sy = -(4.6 + i * 0.5); });
       o.land();
@@ -552,16 +624,16 @@
       [0, 0.42].forEach(function (wait) { after(wait, function () { if (held) LINE.forEach(function (b) { b.since = 0; b.jump(0.11, 0.09); }); }); });
     }
     crew.hold = function (o) { // 運ぶところを見せずに、持ち上げた形にする
-      forget(); party = null; crew.load = null;
+      forget(); party = null; crew.load = null; keep(o);
       size(o.h || o.home.h);
-      var to = seats(o.home);
+      var to = posts(o);
       LINE.forEach(function (b, i) { b.act = "lift"; b.since = 9; b.x = to[i].x; b.y = to[i].y; b.going = null; b.z = b.vz = 0; b.o = b.fade = 1; b.bits = []; b.mark = 0; ACT.lift(b, 0, crew, 0); Object.assign(b.s, b.g); b.v = {}; b.lid = 0; });
-      held = o; held.q = { at: 1, v: 0 }; held.next = 4; held.times = reduced ? 0 : 2; place = o.home; mood = "lift"; shown = true;
+      held.q = { at: 1, v: 0 }; held.next = 4; held.times = reduced ? 0 : 2; place = o.home; mood = "lift"; shown = true;
       bear(); paint(); wake();
     };
     crew.swap = function (o) { // 持ち上げているとき：ぽんっと放して、上から来た別の荷物を受けとめる
       if (!held && mood !== "lift") return crew.carry(o);
-      forget(); party = null; held = null;
+      forget(); party = null; keep(null); ahead(o);
       crew.load = { o: o, dir: 1, t: -(o.wait || 0), stage: "drop", squat: 0, move: 0, lurch: 0 };
       LINE.forEach(function (b, i) { b.act = "lift"; b.since = 0; b.going = null; b.jump(0.09, (o.wait || 0) + i * 0.03); });
       wake();
@@ -585,7 +657,7 @@
             land() … 床に立ったとき, home … 運び終わって並ぶ場所, told() … 並び終わって、ひとこと言うとき }
        絵の用意ができていないとき（crew.ready() が false）と「動きを減らす」のときは、呼ばないでください */
     crew.carry = function (o) {
-      forget(); party = held = null;
+      forget(); party = null; keep(null);
       var dir = o.from < o.x ? 1 : -1, L = crew.load = { o: o, dir: dir, t: 0, x: o.from, move: 1, lurch: 0, squat: 0, stage: "leave", tilt: 0, vt: 0 };
       var gone = LINE.some(function (b) { return b.o >= 0.3; });
       // まず、いまいる所から勢いよく飛び出す
@@ -605,7 +677,7 @@
         L.off = [-1, 0, 1].map(function (i) { return i * o.long * 0.325; });
         // 進むほうの先頭が紫の子（持ち上げるときは、並ぶ順のまま運ぶ。最後に入れかわらないように）
         L.row = dir > 0 || o.hold ? [by.yellow, by.blue, by.purple] : [by.purple, by.blue, by.yellow];
-        L.row.forEach(function (b, i) { b.going = null; b.act = "carry"; b.glad = false; b.leap = null; b.z = b.vz = 0; b.bits = []; b.o = 0; b.fade = 1; b.phase = i * 2.1; b.due = 0.3 + i * 0.1; ["aL", "aR"].forEach(function (k) { b.s[k] = 176; }); b.s.up = b.s.leaf = b.s.heavy = b.s.stride = 1; b.s.dL = b.s.dR = REACH[b.kind]; b.s.turn = dir; b.s.flip = b.kind === "purple" && dir > 0 ? -1 : 1; b.s.fold = b.s.chin = b.s.joy = 0; });
+        L.row.forEach(function (b, i) { b.going = null; b.act = "carry"; b.glad = false; b.leap = null; b.z = b.vz = 0; b.bits = []; b.o = 0; b.fade = 1; b.phase = i * 2.1; b.due = 0.3 + i * 0.1; ["aL", "aR"].forEach(function (k) { b.s[k] = 176; }); b.s.up = b.s.leaf = b.s.heavy = b.s.stride = 1; b.s.dL = b.s.dR = REACH[b.kind]; b.s.turn = dir; b.s.flip = b.kind === "purple" && dir > 0 ? -1 : 1; b.s.fold = b.s.chin = b.s.joy = b.s.half = b.s.grab = 0; });
         L.time = clamp(Math.abs(o.x - o.from) / (height * 2.75), 1.25, 1.75);
       }
       wake();
@@ -627,10 +699,10 @@
         if (u >= 1) { L.stage = "stop"; L.t = 0; L.move = 0; L.vt += dir * 60; }
       } else if (L.stage === "stop") {
         L.squat = ease((L.t - 0.1) / 0.14);                       // よいしょ、とためて
-        if (L.t > 0.3 && o.hold) {                                // ぽーんと立てて、まん中に集まって受けとめる
-          L.stage = "toss"; L.t = 0; L.squat = 0; L.y0 = L.y; L.a0 = dir * 90 + L.tilt;
-          var to = seats(o.home);
-          L.row.forEach(function (b, i) { b.act = "lift"; b.since = 0; b.v.sy = 5; b.goTo(to[i].x, to[i].y, { time: 0.36, act: true }); });
+        if (L.t > 0.3 && o.hold) {                                // ぽーんと立てて、黄色と紫は角のとなりへ跳びながら中央を向く
+          L.stage = "toss"; L.t = 0; L.squat = 0; L.y0 = L.y; L.a0 = dir * 90 + L.tilt; ahead(o);
+          var to = posts(o);
+          L.row.forEach(function (b, i) { b.act = "lift"; b.since = 0; b.v.sy = 5; if (HOLD[b.kind]) b.jump(0.13); b.goTo(to[i].x, to[i].y, { time: 0.3, act: true }); });
         } else if (L.t > 0.3) {
           L.stage = "toss"; L.t = 0; L.squat = 0; L.y0 = L.y; L.a0 = dir * 90 + L.tilt;
           L.row.forEach(function (b, i) {                         // ぽーんと立てて、左右へよける
@@ -683,7 +755,7 @@
     crew.finish = function (quiet) {
       var L = crew.load;
       forget();
-      if (quiet) held = null;
+      if (quiet) keep(null);
       LINE.forEach(function (b) { if (b.act === "cheer" || b.act === "carry") b.act = mood; });
       if (party) { var o = party; party = null; if (!quiet && o.told) o.told(); }
       if (!L) return false;
@@ -706,7 +778,7 @@
 
     /* ---------- 動かす ---------- */
     var raf = 0, last = 0, seen = !("IntersectionObserver" in window), odd = 0;
-    function paint() { if (img) list.forEach(function (b) { b.draw(img); }); }
+    function paint() { if (img) list.forEach(function (b) { b.draw(img, crew.box); }); }
     function calm() { // みんな立ち止まっているときは、1コマおきに描く
       return !crew.load && !later.length && list.every(function (b) { return !b.going && !b.leap && !b.z && !b.mark && b.act !== "cheer" && Math.abs(b.fade - b.o) < 0.01; });
     }

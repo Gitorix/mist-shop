@@ -190,7 +190,7 @@
   color: color-mix(in srgb, var(--flavor) 36%, var(--ink));
   font: 600 11px/1.8 var(--latin); letter-spacing: .14em;
 }
-/* 絵の高さは --still。その中に、3体（guide-crowd の場所に立つ）と、3体が持ち上げる本体、左右に素材 */
+/* 絵の高さは --still。まん中に本体。水色が guide-crowd の場所で真下から支え、黄色と紫が下の角を左右からつかむ（buddies.js）。その外がわに素材 */
 .guide-still {
   --still: clamp(186px, 31svh, 252px);
   position: relative; z-index: 1; width: min(100%, 372px); height: var(--still); margin: 2px auto 8px;
@@ -209,11 +209,12 @@
   filter: drop-shadow(0 7px 6px #43302522);
 }
 .guide-ingredient {
+  --side: calc(21% - var(--still) * .326 - 4px); /* 角をつかむ2体の、すぐ外がわ */
   position: absolute; width: 29%; height: 43%; object-fit: contain; object-position: bottom;
-  bottom: 5%; left: 1%; filter: drop-shadow(0 5px 5px #44280624);
+  bottom: 5%; left: var(--side); filter: drop-shadow(0 5px 5px #44280624);
 }
-.guide-ingredient:nth-last-child(3) { left: auto; right: 1%; }
-.guide-ingredient:nth-child(2):nth-last-child(4) { width: 18%; height: 25%; left: 16%; bottom: 1%; }
+.guide-ingredient:nth-last-child(3) { left: auto; right: var(--side); }
+.guide-ingredient:nth-child(2):nth-last-child(4) { width: 18%; height: 25%; left: calc(var(--side) + 14%); bottom: 1%; }
 .guide-still.is-coming .guide-ingredient { opacity: 0; animation: none; }
 /* 結果の文字とボタンは、いつも煙の手前 */
 .guide-result > :not(.guide-still) { position: relative; z-index: 4; }
