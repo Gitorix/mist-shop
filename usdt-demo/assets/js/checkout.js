@@ -933,7 +933,7 @@
     window.scrollTo(0, 0);
     doneMist(f);
   }
-  // 買ったフレーバーの本体から、香りの霧が立つ（しばらくして自然に止まる）
+  // 買ったフレーバーの本体から、香りの色のもやが広がり、白い煙が立つ（しばらくして自然に止まる）
   function doneMist(f) {
     if (!window.MistFog || !f.productImage) return;
     var c = $("doneMist"), p = $("doneProduct"), fog = window.MistFog.create(c, { max: 34, wind: 16, fadeTop: 0.22 });
@@ -941,8 +941,8 @@
       fog.color(f.color);
       fog.resize();
       var h = p.offsetHeight, w = p.offsetWidth, x = p.offsetLeft - c.offsetLeft, y = p.offsetTop - c.offsetTop;
-      var plume = { x: x + w * 0.69, y: y + h * 0.035, w: w * 0.14, rate: 8, size: h * 0.42, start: 0.16, rise: 20 + h * 0.14, life: 2.8, alpha: 0.55, soon: 0.08, spread: 16 };
-      if (fog.reduced) { fog.still([Object.assign({ n: 5 }, plume)]); return; }
+      var plume = { x: x + w * 0.69, y: y + h * 0.035, w: w * 0.14, rate: 8, size: h * 0.36, start: 0.16, rise: 20 + h * 0.14, life: 2.6, alpha: 0.95, soon: 0.08, spread: 14, top: true, colors: MistFog.SMOKE };
+      if (fog.reduced) { fog.still(MistFog.trail(plume, h)); return; }
       fog.run();
       fog.burst({ x: x + w / 2, y: y + h * 0.5, w: w * 1.6, h: h * 0.8, n: 12, size: h * 0.55, start: 0.5, rise: 16, life: 2.6, alpha: 0.45, spread: 70 });
       fog.emit([plume]);

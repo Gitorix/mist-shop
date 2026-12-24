@@ -105,8 +105,8 @@ p, h1, h2, h3 { margin: 0; }
 .brand-logo { height: 34px; width: auto; }
 .site-nav { display: flex; align-items: center; gap: clamp(12px, 2.4vw, 28px); font: 600 13px/1 var(--latin); letter-spacing: 0.12em; }
 .site-nav a { text-decoration: none; }
-.site-nav .nav-buy { padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--sans); letter-spacing: 0.06em; }
-@media (max-width: 560px) { .site-nav a:not(.nav-buy) { display: none; } }
+.site-nav .nav-buy { padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--sans); letter-spacing: 0.06em; white-space: nowrap; }
+@media (max-width: 670px) { .site-nav a:not(.nav-buy) { display: none; } } /* せまい画面では「香りを選ぶ」（flavor-guide.css）と「購入する」だけにする */
 
 /* ---------- ヒーロー ---------- */
 .hero {
@@ -195,6 +195,7 @@ p, h1, h2, h3 { margin: 0; }
 .stage-mist {
   position: absolute; left: -12%; top: -26%; width: 124%; height: 126%; pointer-events: none; z-index: 3;
 }
+.stage-haze { z-index: auto; } /* 香りの色のもや：本体のうしろ。吸い口からの白い煙（stage-mist）が、白く見えるように */
 .stage-ring {
   position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
   border: 3px solid var(--flavor); opacity: 0; pointer-events: none;

@@ -429,7 +429,7 @@
     onChange: function (i) { showInRoulette(i); puff(); },
   });
 
-  // コンセプト：本体の足もとと吸い口から、ゆっくり霧が流れる
+  // コンセプト：本体の足もとには香りの色の霧、吸い口からは白い煙が、ゆっくり流れる
   function deepMist() {
     if (!deepFog) return;
     deepFog.resize();
@@ -437,13 +437,13 @@
     var cx = g.offsetLeft + g.clientWidth / 2 - c.offsetLeft, top = g.offsetTop + p.offsetTop - c.offsetTop, foot = top + h;
     var list = [
       { x: cx, y: foot + h * 0.03, w: Math.min(c.clientWidth, w * 4.4), h: h * 0.05, rate: 4.2, size: h * 0.5, start: 0.55, flat: 0.34, rise: 3, life: 6.5, alpha: 0.36, spread: 60, steady: true },
-      { x: cx + w * 0.19, y: top + h * 0.035, w: w * 0.12, rate: 7, size: h * 0.32, start: 0.16, rise: 18 + h * 0.1, life: 3.3, alpha: 0.42, soon: 0.08, spread: 14 },
+      { x: cx + w * 0.19, y: top + h * 0.035, w: w * 0.12, rate: 7, size: h * 0.32, start: 0.16, rise: 18 + h * 0.1, life: 3.3, alpha: 0.42, soon: 0.08, spread: 14, top: true, colors: MistFog.SMOKE },
     ];
-    if (deepFog.reduced) deepFog.still([Object.assign({ n: 12 }, list[0]), Object.assign({ n: 5 }, list[1])]);
+    if (deepFog.reduced) deepFog.still([Object.assign({ n: 12 }, list[0])].concat(MistFog.trail(list[1], h)));
     else { deepFog.emit(list); deepFog.run(); }
   }
 
-  // てっぺんに来たら、そのフレーバーの香りがふわっと立つ
+  // てっぺんに来たら、香りの色のもやがふわっと広がり、吸い口から白い煙が立つ
   var topFog = window.MistFog ? window.MistFog.create($("rouletteMist"), { max: 22, wind: 14, fadeTop: 0.34 }) : null;
   var puffTimer = 0;
   function puff() {
@@ -452,10 +452,11 @@
     topFog.emit([]);
     puffTimer = setTimeout(function () { // 回り終わるころに
       var t = roulette.top(), c = $("rouletteMist"), x = t.x - c.offsetLeft, y = t.y - c.offsetTop;
+      topFog.clear(); // 前の香りの色を早めに晴らして、色が混ざらないように
       topFog.color(flavors[roulette.index()].color);
       topFog.run();
       topFog.burst({ x: x, y: y + t.h * 0.1, w: t.w * 1.5, h: t.h * 0.7, n: 6, size: t.h * 0.42, start: 0.5, rise: 20, life: 2, alpha: 0.4, spread: 40 });
-      topFog.emit([{ x: x + t.w * 0.19, y: y - t.h * 0.465, w: t.w * 0.14, rate: 8, size: t.h * 0.32, start: 0.18, rise: 22 + t.h * 0.12, life: 2.4, alpha: 0.5, soon: 0.08, spread: 14 }]);
+      topFog.emit([{ x: x + t.w * 0.19, y: y - t.h * 0.465, w: t.w * 0.14, rate: 8, size: t.h * 0.32, start: 0.18, rise: 22 + t.h * 0.12, life: 2.4, alpha: 0.85, soon: 0.08, spread: 14, top: true, colors: MistFog.SMOKE }]);
       puffTimer = setTimeout(function () { topFog.emit([]); }, 1500);
     }, 420);
   }
@@ -483,7 +484,12 @@
     if (!u) return;
     if (P.openInNewTab) window.open(u, "_blank", "noopener"); else location.href = u;
   });
-  $("navBuy").addEventListener("click", function (e) { e.preventDefault(); goRoulette(roulette.index()); });
+  // 上の「購入する」：香りの地図で選んだ香りが見えているときは、その香りの購入方法へ
+  $("navBuy").addEventListener("click", function (e) {
+    e.preventDefault();
+    var chosen = guide ? guide.visibleChoice() : -1;
+    goRoulette(chosen >= 0 ? chosen : roulette.index());
+  });
   $("rouletteSee").addEventListener("click", function () {
     var i = roulette.index();
     stopAutoplay();
@@ -498,6 +504,7 @@
     ring: $("stageRing"),
     canvas: $("stageFx"),
     mist: $("stageMist"),
+    haze: $("stageHaze"),
     options: C.hero,
   });
   var current = Math.max(0, byId(C.hero.featuredFlavorId));
@@ -561,6 +568,13 @@
     goRoulette(current);
   });
   $("heroReplay").addEventListener("click", function () { stopAutoplay(); playHero(current); });
+
+  /* ---------- 香り選び（香りの地図） ---------- */
+  // 選んだだけではルーレットは回さない。「購入方法を見る」を押したときに、その香りの購入ボタンへ進む
+  var guide = window.MistGuide && window.MistGuide.create({
+    config: C.guide, flavors: flavors, byId: byId, ingsOf: ingsOf, el: el, setName: setName,
+    pause: stopAutoplay, select: goRoulette,
+  });
 
   // 画面外・別タブのときは止めて負荷を下げる
   if ("IntersectionObserver" in window) {

@@ -34,10 +34,16 @@
   });
   BASE *= -0.5;
 
+  // 上の計算が途中で切ってしまう言葉。この中では改行させない（変な所で折れる言葉を見つけたら、| で区切って足す）
+  var WHOLE = /みずみずし|ふくよか|ひと息/g;
+
   // 文の中で、文節の切れ目の位置（文字の番号）の一覧を返す
   function boundaries(s) {
-    var out = [];
+    var out = [], whole = {};
+    s.replace(WHOLE, function (w, at) { for (var j = 1; j < w.length; j++) whole[at + j] = 1; return w; });
     for (var i = 1; i < s.length; i++) {
+      if (whole[i]) continue;
+      if (/^ひと息/.test(s.slice(i, i + 3))) { out.push(i); continue; } // 「ほっこり｜ひと息」
       if ((s.codePointAt(i - 1) || 0) > 0xffff) continue; // 絵文字などの途中では区切らない
       if (/りと$/.test(s.slice(0, i)) && /^し[たて]/.test(s.slice(i))) continue; // 「すっきりと｜した」のように、ひと続きの言葉は切らない
       var score = BASE +
@@ -122,12 +128,13 @@
     flush();
   }
   // 改行させない位置：ハイフンでつないだ数字・英字（1-1、100-0001、Type-C）のハイフンの後ろと、
-  // 「Chain／BEP20」の「／」の前（行の頭に「／」が来ないように）
+  // 「Chain／BEP20」の「／」の前（行の頭に「／」が来ないように）、「効果・効能」の「・」の後ろ
   function glue(s) {
     var out = [];
     for (var i = 1; i < s.length; i++) {
       if (i >= 2 && /[-\u2010\u2013]/.test(s[i - 1]) && /[0-9A-Za-z]/.test(s[i - 2]) && /[0-9A-Za-z]/.test(s[i])) out.push(i);
       else if (s[i] === "\uff0f" && !/\s/.test(s[i - 1])) out.push(i);
+      else if (i >= 3 && s.substr(i - 3, 5) === "効果・効能") out.push(i);
     }
     return out;
   }

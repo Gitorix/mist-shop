@@ -254,7 +254,11 @@
 /* ---------- 完了 ---------- */
 .done { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 36px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .done { overflow: hidden; }
-.done-hero { position: relative; width: 240px; height: 206px; margin-top: 22px; display: grid; place-items: end center; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--flavor) 30%, #fff), transparent 96%); }
+.done-hero { position: relative; width: 240px; height: 206px; margin-top: 22px; display: grid; place-items: end center; isolation: isolate; }
+.done-hero::before { /* うしろの、香りの色のひかり。吸い口の上まで広げて、白い煙が白く見えるように */
+  content: ""; position: absolute; z-index: -1; inset: -58px -56px -6px;
+  background: radial-gradient(ellipse closest-side at 52% 50%, color-mix(in srgb, var(--flavor) 40%, transparent), color-mix(in srgb, var(--flavor) 24%, transparent) 52%, transparent);
+}
 .done-product { height: 184px; width: auto; filter: drop-shadow(0 16px 18px color-mix(in srgb, var(--flavor) 40%, rgba(20, 28, 58, 0.3))); }
 .done-mist { position: absolute; left: -80px; top: -84px; width: 400px; height: 300px; z-index: 1; pointer-events: none; }
 .done-mark {

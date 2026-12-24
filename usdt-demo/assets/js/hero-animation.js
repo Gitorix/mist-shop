@@ -4,11 +4,11 @@
      → 床で弾んだ瞬間に粒子へ砕ける
      → 粒子が渦を巻きながら立体的に漂う
      → 粒子が集まって電子シーシャ本体になる
-     → 完成した本体から、フレーバーの色の霧が立ちのぼる（mist.js）
+     → 完成した本体の吸い口から白い煙が立ちのぼり、うしろにフレーバーの色のもやが漂う（mist.js）
      → 次のフレーバーに移るとき、本体は霧になって消える
    --------------------------------------------------------------------------
    使い方:
-     var hero = MistHero.create({ stage, product, ring, canvas, mist, options });
+     var hero = MistHero.create({ stage, product, ring, canvas, mist, haze, options });
      hero.play({ color, productImage, ingredients: [{ image, thumb }, ...] }, onRevealed);
      hero.preload({ productImage, ingredients }); // 次のフレーバーの画像を先に読んでおく
    速さ・弾み方・粒子の細かさは site.config.js の hero で調整できます。
@@ -42,6 +42,9 @@
     // 霧は別の画布に描く（本体の上へ、舞台の外までのぼれるように）。mx, my は舞台とのずれ
     var fog = el.mist && window.MistFog
       ? window.MistFog.create(el.mist, { manual: true, max: 36, breath: 4.4, wind: 20, fadeTop: 0.3 }) : null;
+    // 本体のうしろに立ちこめる、香りの色のもや
+    var back = fog && el.haze
+      ? window.MistFog.create(el.haze, { manual: true, max: 12, wind: 12, fadeTop: 0.3, scale: 0.3, pace: 2, whites: [0.3, 0.55] }) : null;
     var mx = 0, my = 0;
     var color = "#b08a3e";
     var current = null, onRevealed = null;
@@ -111,16 +114,25 @@
       el.canvas.height = Math.round(H * dpr);
       idle = false;
       if (fog) { fog.resize(); mx = -el.mist.offsetLeft; my = -el.mist.offsetTop; }
+      if (back) back.resize();
     }
 
     /* ---------- 霧 ---------- */
-    // 吸い口（画像の右上）から立ちのぼる霧
+    // 吸い口（画像の右上）から立ちのぼる煙。どの香りでも白
     function plume() {
-      return [{
+      return {
         x: mx + dev.x + dev.w * 0.69, y: my + dev.y + dev.h * 0.035, w: dev.w * 0.14, rate: 9,
-        size: dev.h * 0.33, start: 0.17, rise: 26 + dev.h * 0.17, life: 3.2, alpha: 0.55, soon: 0.07, spread: 16,
-      }];
+        size: dev.h * 0.33, start: 0.17, rise: 26 + dev.h * 0.17, life: 3.2, alpha: 0.95, soon: 0.07, spread: 16, top: true, colors: window.MistFog.SMOKE,
+      };
     }
+    // 本体のうしろの、香りの色のもや（この前を通る煙が、白く見える）
+    function haze() {
+      return {
+        x: mx + dev.x + dev.w * 0.66, y: my + dev.y + dev.h * 0.02, w: dev.w * 1.3, h: dev.h * 0.4, rate: 2,
+        size: dev.h * 0.54, start: 0.55, rise: 8 + dev.h * 0.05, life: 5, alpha: 0.5, spread: 30, soon: 0.2,
+      };
+    }
+    function breathe() { fog.emit([plume()]); if (back) back.emit([haze()]); }
     // 本体のまわりに、ふわっと広がる霧（完成した瞬間と、消えるとき）
     function bloom(d, n, rise) {
       if (!fog) return;
@@ -367,6 +379,7 @@
       last = now; clock += dt;
       if (idle) { // 完成したあとは、霧だけを動かす
         if (fog) fog.step(dt);
+        if (back) back.step(dt);
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -470,7 +483,7 @@
           el.product.style.opacity = "1";
           ringAt(W / 2);
           bloom(dev, 11, 34);
-          if (fog) fog.emit(plume());
+          if (fog) breathe();
           var gc = document.createElement("canvas");
           gc.width = Math.round(dev.w * dpr); gc.height = Math.round(dev.h * dpr);
           glint = { t: -0.3, c: gc, x: gc.getContext("2d") };
@@ -508,6 +521,7 @@
       }
       ctx.globalAlpha = 1;
       if (fog) fog.step(dt);
+      if (back) back.step(dt);
       if (phase === "settled" && !sparks.length && !glint && !ghost) idle = true;
 
       raf = requestAnimationFrame(frame);
@@ -523,8 +537,8 @@
     // 「動きを減らす」の人には、動かない霧をそえる
     function stillMist() {
       if (!fog || !dev || !reduced) return;
-      var e = plume()[0];
-      fog.still([Object.assign({}, e, { n: 4 }), Object.assign({}, e, { n: 5, y: e.y - dev.h * 0.16, w: dev.w * 0.6, size: dev.h * 0.44 })]);
+      fog.still(window.MistFog.trail(plume(), dev.h));
+      if (back) back.still([Object.assign({ n: 7 }, haze())]);
     }
     // 狭い画面では、軽いほうの画像（thumb）で十分くっきり見える
     function srcsOf(flavor) {
@@ -544,6 +558,7 @@
       phase = "loading";
       measure(); reset();
       if (fog) { fog.emit([]); fog.color(color); }
+      if (back) { back.emit([]); back.clear(); back.color(color); } // 前の香りの色は、早めに晴らす
       if (!reduced && !paused) { last = performance.now(); raf = requestAnimationFrame(frame); }
       el.stage.style.setProperty("--flavor", color);
       el.product.src = flavor.productImage || "";
@@ -596,7 +611,7 @@
         if (phase === "settled") {
           measure();
           placeDevice(cache[current.productImage]);
-          if (reduced) stillMist(); else if (fog) fog.emit(plume());
+          if (reduced) stillMist(); else if (fog) breathe();
         } else {
           play(current, onRevealed); // 途中で画面サイズが変わったら最初から
         }
