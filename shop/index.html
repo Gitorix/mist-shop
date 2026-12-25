@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIST MINER</title>
+<meta name="description" content="気分とシーンで楽しむ、7つの香り。素材から選べる電子シーシャ、MIST MINER。">
+<!-- LINE や X でリンクを送ったときに出る画像と説明。公開先のURLが変わったら、og:url と og:image の https://… も変えてください -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIST MINER">
+<meta property="og:title" content="MIST MINER｜香りを選ぶ、毎日を彩る。">
+<meta property="og:description" content="気分とシーンで楽しむ、7つの香り。素材から選べる電子シーシャです。">
+<meta property="og:url" content="https://gitorix.github.io/mist-shop/shop/">
+<meta property="og:image" content="https://gitorix.github.io/mist-shop/shop/assets/images/brand/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MIST MINER の本体3本。立ちのぼる白い煙と、うしろに漂う香りの色のもや">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f8f2e4">
+<link rel="icon" href="assets/images/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png">
+<!-- 内容が仮の間は検索に出さない（検索に出してよくなったら、この下の1行を消す） -->
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/flavor-guide.css">
+</head>
+<body>
+
+<!--
+  このHTMLは「枠」だけです。文言・フレーバー・画像・購入リンクは
+  config/site.config.js を書き換えると反映されます。
+-->
+
+<header class="site-header" id="siteHeader">
+  <a class="brand" href="#top" id="brandLink"></a>
+  <nav class="site-nav">
+    <a class="nav-guide" id="navGuide" href="#guide" hidden>香りを選ぶ</a>
+    <a href="#lineup">FLAVORS</a>
+    <a href="#botanicals">BOTANICALS</a>
+    <a href="#concept">CONCEPT</a>
+    <a class="nav-buy" href="#lineup" id="navBuy">購入する</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ヒーロー：素材が降ってきて、弾んで粒子になり、集まって電子シーシャになる -->
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <p class="hero-series" id="heroSeries"></p>
+      <h1 class="hero-tagline" id="heroTagline"></h1>
+      <p class="hero-lead" id="heroLead"></p>
+
+      <div class="hero-panel" id="heroPanel" aria-live="polite">
+        <p class="hero-eyebrow" id="heroEyebrow"></p>
+        <p class="hero-flavor-name" id="heroFlavorName"></p>
+        <p class="hero-flavor-en" id="heroFlavorEn"></p>
+        <ul class="recipe" id="heroRecipe"></ul>
+        <div class="hero-actions">
+          <a class="btn btn-primary" id="heroCta" href="#lineup"></a>
+          <button class="btn btn-ghost" id="heroReplay" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-stage" id="heroStage" aria-hidden="true">
+      <div class="stage-glow"></div>
+      <div class="stage-floor"></div>
+      <div class="stage-ring" id="stageRing"></div>
+      <canvas class="stage-mist stage-haze" id="stageHaze"></canvas>
+      <img class="stage-product" id="stageProduct" alt="">
+      <canvas class="stage-fx" id="stageFx"></canvas>
+      <canvas class="stage-mist" id="stageMist"></canvas>
+    </div>
+
+    <div class="hero-dots" id="heroDots" role="tablist" aria-label="フレーバーを選ぶ"></div>
+    <p class="scroll-hint" id="scrollHint"></p>
+  </section>
+
+  <!-- 香り選び：2問に答えるか、香りの地図から直接選ぶ。購入方法へ進むまで、ルーレットの選択は変えない。文言は site.config.js の guide -->
+  <section class="section guide" id="guide" aria-labelledby="guideTitle" hidden>
+    <div class="section-head">
+      <p class="section-en" lang="en">FLAVOR GUIDE</p>
+      <h2 class="section-title" id="guideTitle">今日の香りを見つける</h2>
+      <p class="section-lead">気分と好みの2問で選ぶか、<a href="#guideChart">香りの地図</a>から気になる1本をどうぞ。</p>
+    </div>
+    <div class="guide-spread" id="guideSpread">
+      <div class="guide-panel" id="guidePanel">
+        <div class="guide-page" id="guideFirst">
+          <p class="guide-kicker">01 <span>/ 02</span></p>
+          <!-- 3体のキャラクター（guide-cast の場所に立つ）と、ふきだしの質問 -->
+          <div class="guide-host">
+            <div class="guide-cast" aria-hidden="true"></div>
+            <h3 class="guide-question guide-bubble" id="guideQ1" tabindex="-1">今、どんな気分？</h3>
+          </div>
+          <div class="guide-choices" id="guideMoods" role="group" aria-labelledby="guideQ1"></div>
+        </div>
+        <div class="guide-page" id="guideSecond" hidden>
+          <p class="guide-kicker">02 <span>/ 02</span></p>
+          <p class="guide-answer" id="guideAnswer"></p>
+          <div class="guide-host">
+            <div class="guide-cast" aria-hidden="true"></div>
+            <h3 class="guide-question guide-bubble" id="guideQ2" tabindex="-1" aria-describedby="guideAnswer">どちらの香りに惹かれる？</h3>
+          </div>
+          <div class="guide-choices" id="guideOptions" role="group" aria-labelledby="guideQ2"></div>
+          <button class="guide-link guide-back" type="button" id="guideBack">気分を選び直す</button>
+        </div>
+        <div class="guide-page guide-result" id="guideResult" hidden>
+          <p class="guide-kicker" id="guideCaption"></p>
+          <h3 class="guide-question" id="guideName" tabindex="-1" aria-describedby="guideReason guideImage"></h3>
+          <p class="guide-en" id="guideEnglish" lang="en"></p>
+          <div class="guide-still" id="guideStill" aria-hidden="true"></div>
+          <p class="guide-reason" id="guideReason"></p>
+          <p class="guide-image" id="guideImage"></p>
+          <button class="btn btn-primary guide-pick" id="guidePick" type="button">この香りの購入方法を見る</button>
+          <p class="guide-said" id="guideSaid" role="status"></p>
+          <button class="guide-other" type="button" id="guideOther">
+            <span>もう一つの候補</span>
+            <img id="guideOtherImage" alt="">
+            <strong id="guideOtherName"></strong>
+          </button>
+          <div class="guide-retry">
+            <button class="guide-link guide-back" type="button" id="guideEdit">ひとつ戻る</button>
+            <a class="guide-link guide-back" id="guideMapBack" href="#guideChart" hidden>地図に戻る</a>
+            <button class="guide-link" type="button" id="guideReset">最初から選ぶ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="guide-chart" id="guideChart" tabindex="-1" aria-labelledby="guideMapTitle" role="group">
+        <h3 id="guideMapTitle">香りの地図</h3>
+        <p>気になるボトルを選んでください。</p>
+        <div class="guide-map" id="guideMap" role="group" aria-labelledby="guideMapTitle" data-nophrase>
+          <span class="guide-axis north" aria-hidden="true">シャキッと</span>
+          <span class="guide-axis south" aria-hidden="true">ほっこり</span>
+          <span class="guide-axis west" aria-hidden="true">甘め</span>
+          <span class="guide-axis east" aria-hidden="true">さっぱり</span>
+          <div class="guide-dial" aria-hidden="true"></div>
+          <svg class="guide-trails" aria-hidden="true" focusable="false">
+            <line id="guideTrailA" x1="50%" y1="50%" x2="50%" y2="50%"></line>
+            <line id="guideTrailB" x1="50%" y1="50%" x2="50%" y2="50%"></line>
+          </svg>
+          <div class="guide-rose" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <p class="guide-note"><span class="name-part">気分や地図上の位置は、</span><span class="name-part">素材と香りから連想したイメージです。</span><span class="name-part">効果・効能を示すものではありません。</span></p>
+  </section>
+
+  <!-- フレーバー一覧 -->
+  <section class="section lineup" id="lineup">
+    <div class="section-head">
+      <p class="section-en">FLAVORS</p>
+      <h2 class="section-title" id="lineupTitle"></h2>
+      <p class="section-lead" id="lineupLead"></p>
+    </div>
+    <!-- 楕円のルーレット：選んだフレーバーがてっぺんに回ってくる -->
+    <div class="roulette" id="roulette">
+      <div class="roulette-wheel" id="rouletteWheel" role="group" aria-label="フレーバーを選ぶ">
+        <div class="roulette-orbit" id="rouletteOrbit"></div>
+        <canvas class="roulette-mist" id="rouletteMist" aria-hidden="true"></canvas>
+      </div>
+      <div class="roulette-center" id="rouletteCenter" aria-live="polite">
+        <span class="badge" id="rouletteBadge" hidden>NEW</span>
+        <h3 class="roulette-name"><span id="rouletteName"></span><span class="roulette-current" id="rouletteCurrent"></span></h3>
+        <p class="roulette-en" id="rouletteEn"></p>
+        <p class="roulette-desc" id="rouletteDesc"></p>
+        <ul class="recipe" id="rouletteRecipe"></ul>
+        <p class="roulette-price" id="roulettePrice"></p>
+        <!-- 購入ボタン。文言は site.config.js の lineup.buyLabel、行き先は flavors の buyUrl -->
+        <div class="roulette-pay">
+          <button class="btn btn-primary" id="rouletteBuy" type="button"></button>
+        </div>
+        <div class="roulette-actions">
+          <button class="roulette-arrow" id="roulettePrev" type="button" aria-label="前のフレーバー">‹</button>
+          <button class="btn btn-ghost btn-small" id="rouletteSee" type="button"></button>
+          <button class="roulette-arrow" id="rouletteNext" type="button" aria-label="次のフレーバー">›</button>
+        </div>
+      </div>
+    </div>
+    <!-- 注意書き。文言は site.config.js の purchase.notes -->
+    <ul class="lineup-notes" id="lineupNotes" hidden></ul>
+  </section>
+
+  <!-- 素材紹介 -->
+  <section class="section botanicals" id="botanicals">
+    <div class="section-head">
+      <p class="section-en">BOTANICALS</p>
+      <h2 class="section-title" id="botanicalsTitle"></h2>
+      <p class="section-lead" id="botanicalsLead"></p>
+      <p class="botanicals-hint" id="botanicalsHint"></p>
+    </div>
+    <div class="botanical-groups" id="botanicalGroups"></div>
+  </section>
+
+  <!-- コンセプト -->
+  <section class="section concept" id="concept">
+    <div class="section-head">
+      <p class="section-en">CONCEPT</p>
+      <h2 class="section-title" id="conceptTitle"></h2>
+    </div>
+    <p class="concept-body" id="conceptBody"></p>
+    <!-- 選んだフレーバーの本体が霧の中に立ち、まわりに特長を置く（スマホでは本体の下に2列） -->
+    <div class="concept-stage">
+      <div class="concept-figure" id="conceptFigure" aria-hidden="true">
+        <img class="concept-product is-mirror" id="conceptMirror" alt="">
+        <img class="concept-product" id="conceptProduct" alt="">
+      </div>
+      <canvas class="concept-mist" id="conceptMist" aria-hidden="true"></canvas>
+      <ul class="concept-points" id="conceptPoints" role="list"></ul>
+    </div>
+    <p class="footnote" id="conceptFootnote"></p>
+  </section>
+</main>
+
+<footer class="site-footer concept-after">
+  <ul class="footer-links" id="footerLinks"></ul>
+  <p class="copyright" id="copyright"></p>
+</footer>
+
+<!-- 年齢確認 -->
+<div class="age-gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageMessage">
+  <canvas class="age-mist" id="ageMist" aria-hidden="true"></canvas>
+  <div class="age-box">
+    <p class="age-brand" id="ageBrand"></p>
+    <p class="age-message" id="ageMessage"></p>
+    <div class="age-actions">
+      <button class="btn btn-primary" id="ageYes" type="button"></button>
+      <button class="btn btn-ghost" id="ageNo" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 用語の説明（文中の「DePIN」などを押すと開く。文言は config/site.config.js の glossary） -->
+<dialog class="term-dialog" id="termDialog" aria-labelledby="termTitle">
+  <div class="term-box">
+    <button class="term-x" id="termX" type="button" aria-label="閉じる">×</button>
+    <p class="term-eyebrow">ことばの説明</p>
+    <h2 class="term-title" id="termTitle"></h2>
+    <p class="term-lead" id="termLead"></p>
+    <!-- たとえの絵：上の段（身近なもの）と下の段（DePIN）を、アイコンと短い言葉で見比べる。文言は glossary の picture -->
+    <div class="term-pic" id="termPic" hidden></div>
+    <ol class="term-steps" id="termSteps"></ol>
+    <p class="term-body" id="termBody"></p>
+    <p class="term-note" id="termNote"></p>
+    <button class="btn btn-primary btn-small term-close" id="termClose" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<script src="config/site.config.js"></script>
+<script src="assets/js/mist.js"></script>
+<script src="assets/js/hero-animation.js"></script>
+<script src="assets/js/roulette.js"></script>
+<script src="assets/js/buddies.js"></script>
+<script src="assets/js/flavor-guide.js"></script>
+<script src="assets/js/main.js"></script>
+<!-- 日本語を文節の切れ目で改行させる（「7｜つの香り」のような改行を防ぐ）。いちばん最後に読み込みます -->
+<script src="assets/js/phrase.js"></script>
+</body>
+</html>
